@@ -7,6 +7,7 @@ import (
 	"github.com/JesusGCruz/internal/wire"
 )
 
+// Punto de arranque del sistema
 func main() {
 	if err := wire.Run(); err != nil {
 		// Replace to FPrintf for log file
