@@ -1,4 +1,4 @@
-package wire
+package catalog
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func withCatalog(db *pgxpool.Pool) {
+func Wire(db *pgxpool.Pool) {
 	rows, err := db.Query(context.Background(), "SELECT * FROM playing_with_neon")
 	if err != nil {
 		panic(err)

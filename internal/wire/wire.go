@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/JesusGCruz/internal/catalog"
 	"github.com/JesusGCruz/internal/config"
 	"github.com/JesusGCruz/internal/platform/database"
 )
@@ -20,7 +21,7 @@ func Run() error {
 	}
 	defer db.Close()
 
-	withCatalog(db)
+	catalog.Wire(db)
 
 	return nil
 }
