@@ -1,9 +1,11 @@
 package wire
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/JesusGCruz/internal/config"
+	"github.com/JesusGCruz/internal/platform/database"
 )
 
 func Run() error {
@@ -12,6 +14,13 @@ func Run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	_ = cfg
+	db, err := database.Open(context.Background(), cfg.Database)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	withCatalog(db)
+
 	return nil
 }

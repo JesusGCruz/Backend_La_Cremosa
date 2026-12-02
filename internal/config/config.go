@@ -8,6 +8,7 @@ import (
 )
 
 type Config struct {
+	Database DatabaseConfig
 }
 
 func Load() (Config, error) {
