@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func Open(ctx context.Context, cfg config.DatabaseConfig) (*pgxpool.Pool, error) {
+func Open(ctx context.Context, cfg config.Database) (*pgxpool.Pool, error) {
 	// Crear configuración de pool para la URL
 	poolCfg, err := pgxpool.ParseConfig(cfg.URL)
 	if err != nil {
@@ -19,9 +19,9 @@ func Open(ctx context.Context, cfg config.DatabaseConfig) (*pgxpool.Pool, error)
 
 	// Definir las configuraciones del pool
 	poolCfg.MaxConns = cfg.MaxConns
-    poolCfg.MinConns = cfg.MinConns
-    poolCfg.MaxConnLifetime = cfg.MaxConnLifetime
-    poolCfg.MaxConnIdleTime = cfg.MaxConnIdleTime
+	poolCfg.MinConns = cfg.MinConns
+	poolCfg.MaxConnLifetime = cfg.MaxConnLifetime
+	poolCfg.MaxConnIdleTime = cfg.MaxConnIdleTime
 	// eon con endpoint "-pooler" (PgBouncer)
 	poolCfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeCacheDescribe
 

@@ -2,7 +2,7 @@ package config
 
 import "time"
 
-type DatabaseConfig struct {
+type Database struct {
 	URL             string        `env:"DATABASE_URL"`
 	MaxConns        int32         `env:"MAX_CONNECTIONS" envDefault:"25"`
 	MinConns        int32         `env:"MIN_CONNECTIONS" envDefault:"0"` // pool vacio para que neon se pueda suspender
