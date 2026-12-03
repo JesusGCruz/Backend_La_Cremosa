@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/JesusGCruz/internal/platform/database"
 )
 
-func Wire(db *pgxpool.Pool) {
-	rows, err := db.Query(context.Background(), "SELECT * FROM playing_with_neon")
+func Wire(db database.Provider) {
+	rows, err := db.GetExecutor(context.Background()).Query(context.Background(), "SELECT * FROM catalog.categories")
 	if err != nil {
 		panic(err)
 	}
