@@ -3,7 +3,7 @@ package model
 import "time"
 
 type Category struct {
-	Id         string
+	ID         string
 	Name       string
 	Is_active  bool
 	Created_at time.Time
