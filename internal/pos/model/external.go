@@ -13,10 +13,14 @@ type VariantInfo struct{
 	IsActive bool  
 }
 
-type BranchStockInfo struct{
-	BranchID uuid.UUID
-	BranchIsActive bool
+type BranchInfo struct {
+	ID                 uuid.UUID
+	IsActive           bool
 	AllowNegativeStock bool
-	AvailableQuantity int
 }
 
+type StockInfo struct {
+	BranchID          uuid.UUID
+	VariantID         uuid.UUID
+	AvailableQuantity int
+}

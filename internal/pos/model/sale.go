@@ -7,7 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 type SaleStatus string
-var (
+const (
 	SaleStatusInProgress     SaleStatus = "IN_PROGRESS"
 	SaleStatusPaymentPending SaleStatus = "PAYMENT_PENDING"
 	SaleStatusCompleted      SaleStatus = "COMPLETED"
@@ -15,23 +15,18 @@ var (
 )
 
 type SaleItem struct {
-	ID           uuid.UUID
-	SaleID       uuid.UUID
 	VariantID    uuid.UUID
 	NameSnapshot string
-	UnitPrice    decimal.Decimal
-	Quantity     int
-	Subtotal     decimal.Decimal
+	UnitPrice    decimal.Decimal // precio congelado al agregar
+	Quantity     int             // entero > 0
 }
 
 type Sale struct {
-	ID        uuid.UUID
-	Folio     string
 	BranchID  uuid.UUID
 	CashierID uuid.UUID
 	Status    SaleStatus
 	Items     []SaleItem
 	Total     decimal.Decimal
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	StartedAt time.Time
+	Folio int64
 }
