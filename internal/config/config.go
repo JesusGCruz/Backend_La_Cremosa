@@ -10,6 +10,7 @@ import (
 // Configuraciones globales
 type Config struct {
 	Database Database
+	Server   Server
 }
 
 // Extraer y asignar variables de entorno
