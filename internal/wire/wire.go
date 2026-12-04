@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/JesusGCruz/internal/catalog"
 	"github.com/JesusGCruz/internal/config"
 	"github.com/JesusGCruz/internal/platform/database"
+	"github.com/JesusGCruz/internal/platform/server"
 )
 
 // Iniciar configuraciones, conexiones y modulos
@@ -24,10 +24,16 @@ func Run() error {
 	}
 	defer db.Close()
 
-	// Iniciar modulo de productos
-	catalog.Wire(db)
-	// inventory.Wire(db)
-	// pos.Wire(db)
+	router := server.NewRouter(cfg.Server)
+
+	// Iniciar modulos
+	// catalog.Wire(db, router)
+	// inventory.Wire(db, router)
+	// pos.Wire(db, router)
+
+	if err := router.Run(cfg.Server.Port); err != nil {
+		return fmt.Errorf("router run: %w", err)
+	}
 
 	return nil
 }
