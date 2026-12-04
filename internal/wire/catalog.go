@@ -8,11 +8,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func withCatalog(db database.Provider, router *gin.Engine) {
+func withCatalog(db database.Provider, router *gin.RouterGroup) {
 	categoryRep := repository.NewCategory(db)
 	createCategoryS := service.NewCreateCategoryUseCase(categoryRep)
 	createCategoryH := handler.NewCategory(createCategoryS)
 
-	routerCatalog := router.Group("/catalog")
-	routerCatalog.GET("/products", createCategoryH.CreateCategory)
+	router.GET("/products", createCategoryH.CreateCategory)
 }
