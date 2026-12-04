@@ -3,6 +3,9 @@ package service
 import "errors"
 
 var (
-	ErrInvalidName       = errors.New("category name is invalid")
-	ErrDuplicateCategory = errors.New("category already exists")
+	ErrInvalidNameLength         = errors.New("length of the category name is invalid")
+	ErrEmptyName                 = errors.New("category name is empty")
+	ErrContainsSpecialCharacters = errors.New("category name contains invalid characters")
+	ErrMissingLetters            = errors.New("category name must contain two or more letters")
+	ErrDuplicateCategory         = errors.New("category already exists")
 )
