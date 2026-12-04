@@ -25,6 +25,7 @@ func Run() error {
 	defer db.Close()
 
 	router := server.NewRouter(cfg.Server)
+	withHealth(db, router)
 
 	// Iniciar modulos
 	// catalog.Wire(db, router)
