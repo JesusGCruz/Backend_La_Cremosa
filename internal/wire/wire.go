@@ -27,10 +27,11 @@ func Run() error {
 	router := server.NewRouter(cfg.Server)
 	withHealth(db, router)
 
+	v1 := router.Group("/api/v1")
 	// Iniciar modulos
-	// catalog.Wire(db, router)
-	// inventory.Wire(db, router)
-	// pos.Wire(db, router)
+	withCatalog(db, v1)
+	withInventory(db, v1)
+	withPOS(db, v1)
 
 	if err := router.Run(cfg.Server.Port); err != nil {
 		return fmt.Errorf("router run: %w", err)
