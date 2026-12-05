@@ -12,7 +12,7 @@ const (
 	SaleStatusInProgress SaleStatus = "in_progress"
 )
 // Sale es la venta en curso. Vive en memoria hasta que el pago se valide
-// (CU-POS-002). Todavía no tiene folio: nace al registrarse.
+// (CU-POS-002)
 type Sale struct {
 	ID        uuid.UUID
 	CashierID uuid.UUID
