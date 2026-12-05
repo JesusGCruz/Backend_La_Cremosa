@@ -4,29 +4,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 )
 type SaleStatus string
+
 const (
-	SaleStatusInProgress     SaleStatus = "IN_PROGRESS"
-	SaleStatusPaymentPending SaleStatus = "PAYMENT_PENDING"
-	SaleStatusCompleted      SaleStatus = "COMPLETED"
-	SaleStatusCancelled      SaleStatus = "CANCELLED"
+// SaleStatusInProgress: el cajero está armando la venta.
+	SaleStatusInProgress SaleStatus = "in_progress"
 )
-
-type SaleItem struct {
-	VariantID    uuid.UUID
-	NameSnapshot string
-	UnitPrice    decimal.Decimal // precio congelado al agregar
-	Quantity     int             // entero > 0
-}
-
+// Sale es la venta en curso. Vive en memoria hasta que el pago se valide
+// (CU-POS-002). Todavía no tiene folio: nace al registrarse.
 type Sale struct {
-	BranchID  uuid.UUID
+	ID        uuid.UUID
 	CashierID uuid.UUID
+	BranchID  uuid.UUID
 	Status    SaleStatus
-	Items     []SaleItem
-	Total     decimal.Decimal
 	StartedAt time.Time
-	Folio int64
 }
