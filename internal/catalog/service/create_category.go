@@ -57,7 +57,10 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category dto.Create
 	}
 
 	// #19: validar que no exista otra categoria
-	// s.repo.FindByName(category.Name)
+	_, err = s.repo.FindByName(ctx, category.Name)
+	if err == nil {
+		return model.Category{}, ErrDuplicateCategory
+	}
 
 	// #20: asignar al registo el estado activo,
 	// la fecha de creación y la fecha de la última modificación.
