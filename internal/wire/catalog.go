@@ -13,5 +13,5 @@ func withCatalog(db database.Provider, router *gin.RouterGroup) {
 	createCategoryS := service.NewCreateCategoryUseCase(categoryRep)
 	createCategoryH := handler.NewCategory(createCategoryS)
 
-	router.GET("/products", createCategoryH.CreateCategory)
+	router.POST("/categories", createCategoryH.CreateCategory)
 }

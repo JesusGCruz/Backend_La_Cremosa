@@ -29,7 +29,7 @@ func FromModel(c model.Category) Category {
 }
 
 type CategoryError struct {
-	Code   string `json:"code"`
+	Code string `json:"code"`
 	// Field   string `json:"field"`
 	Message string `json:"message"`
 }

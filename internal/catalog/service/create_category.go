@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
 	"github.com/JesusGCruz/internal/catalog/model"
@@ -28,15 +29,14 @@ func NewCreateCategoryUseCase(repo repository.Category) CreateCategoryUseCase {
 
 func (s *createCategoryUseCase) Execute(ctx context.Context, category dto.CreateCategoryInput) (model.Category, error) {
 	// #14: validar longitud minima de 2 y maxima de 35
-	lenght := len(category.Name)
+	lenght := utf8.RuneCountInString(category.Name)
 	if lenght < 2 || lenght > 35 {
 		return model.Category{}, ErrInvalidNameLength
 	}
 
 	// #15: validar que no sean solo espacios
 	category.Name = strings.TrimSpace(category.Name)
-	lenght = len(category.Name)
-	if lenght < 0 {
+	if category.Name == "" {
 		return model.Category{}, ErrEmptyName
 	}
 
@@ -57,8 +57,11 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category dto.Create
 	}
 
 	// #19: validar que no exista otra categoria
-	_, err = s.repo.FindByName(ctx, category.Name)
-	if err == nil {
+	exists, err := s.repo.ExistsByName(ctx, category.Name)
+	if err != nil {
+		return model.Category{}, err
+	}
+	if exists {
 		return model.Category{}, ErrDuplicateCategory
 	}
 
@@ -66,17 +69,17 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category dto.Create
 	// la fecha de creación y la fecha de la última modificación.
 	now := time.Now().UTC()
 	out := model.Category{
-		ID:         util.NewID(),
-		Name:       category.Name,
-		Is_active:  true,
-		Created_at: now,
-		Updated_at: now,
+		ID:        util.NewID(),
+		Name:      category.Name,
+		IsActive:  true,
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
 
 	// #21: enviar el registro hacia el repositorio de datos
-	// if err := s.repo.Create(ctx, out); err != nil {
-	// 	return model.Category{}, err
-	// }
+	if err := s.repo.Create(ctx, out); err != nil {
+		return model.Category{}, err
+	}
 
 	return out, nil
 }
