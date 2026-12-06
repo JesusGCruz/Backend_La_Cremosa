@@ -18,9 +18,9 @@ func scanCategory(s scanner) (model.Category, error) {
 	err = s.Scan(
 		&c.ID,
 		&c.Name,
-		&c.Is_active,
-		&c.Created_at,
-		&c.Updated_at,
+		&c.IsActive,
+		&c.CreatedAt,
+		&c.UpdatedAt,
 	)
 	if err != nil {
 		return model.Category{}, fmt.Errorf("scan category: %w", err)
