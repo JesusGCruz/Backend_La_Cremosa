@@ -33,7 +33,7 @@ func (r *category) List(ctx context.Context) ([]model.Category, error) {
 
 	var out []model.Category
 	for rows.Next() {
-		c, err := scanCategories(rows)
+		c, err := scanCategory(rows)
 		if err != nil {
 			return nil, fmt.Errorf("read row of the list: %w", err)
 		}

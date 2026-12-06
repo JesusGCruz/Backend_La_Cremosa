@@ -10,7 +10,7 @@ type scanner interface {
 	Scan(dest ...any) error
 }
 
-func scanCategories(s scanner) (model.Category, error) {
+func scanCategory(s scanner) (model.Category, error) {
 	var (
 		c   model.Category
 		err error
@@ -23,7 +23,7 @@ func scanCategories(s scanner) (model.Category, error) {
 		&c.Updated_at,
 	)
 	if err != nil {
-		return model.Category{}, fmt.Errorf("scan categories: %w", err)
+		return model.Category{}, fmt.Errorf("scan category: %w", err)
 	}
 
 	return c, nil
