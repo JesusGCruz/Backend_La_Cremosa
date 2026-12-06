@@ -10,7 +10,7 @@ type scanner interface {
 	Scan(dest ...any) error
 }
 
-func scanCategories(s scanner) (model.Category, error) {
+func scanCategory(s scanner) (model.Category, error) {
 	var (
 		c   model.Category
 		err error
@@ -18,12 +18,12 @@ func scanCategories(s scanner) (model.Category, error) {
 	err = s.Scan(
 		&c.ID,
 		&c.Name,
-		&c.Is_active,
-		&c.Created_at,
-		&c.Updated_at,
+		&c.IsActive,
+		&c.CreatedAt,
+		&c.UpdatedAt,
 	)
 	if err != nil {
-		return model.Category{}, fmt.Errorf("scan categories: %w", err)
+		return model.Category{}, fmt.Errorf("scan category: %w", err)
 	}
 
 	return c, nil

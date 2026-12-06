@@ -3,9 +3,9 @@ package model
 import "time"
 
 type Category struct {
-	ID         string
-	Name       string
-	Is_active  bool
-	Created_at time.Time
-	Updated_at time.Time
+	ID        string
+	Name      string
+	IsActive  bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
