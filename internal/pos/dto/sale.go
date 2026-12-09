@@ -6,6 +6,11 @@ import (
 	"github.com/JesusGCruz/internal/pos/model"
 )
 
+// ErrorResponse es la forma de todo error que sale por HTTP.
+// El mensaje es para el cajero: nunca lleva datos técnicos.
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
 type Sale struct{
 	ID string 
 	CashierID string
@@ -24,3 +29,4 @@ func FromSale(s model.Sale) Sale {
 		StartedAt: s.StartedAt,
 	}
 }
+
