@@ -20,8 +20,8 @@ CREATE TABLE inventory.branches (
     interior_number VARCHAR(15),
     zip_code VARCHAR(5) NOT NULL,
     state VARCHAR(100) NOT NULL,
-    town VARCHAR(100) NOT NULL,
-    city VARCHAR(100) NOT NULL,
+    municipality VARCHAR(100) NOT NULL,
+    locality VARCHAR(100) NOT NULL,
     phone_number VARCHAR(15) NOT NULL,
     email VARCHAR(100) NOT NULL,
     status BOOLEAN NOT NULL DEFAULT TRUE,
@@ -42,16 +42,16 @@ CREATE TABLE inventory.branches (
         CHECK (zip_code ~ '^[0-9]{5}$'),
     CONSTRAINT chk_branch_state_cannot_be_empty
         CHECK (BTRIM(state) <> ''),
-    CONSTRAINT chk_branch_town_cannot_be_empty
-        CHECK (BTRIM(town) <> ''),
-    CONSTRAINT chk_branch_city_cannot_be_empty
-        CHECK (BTRIM(city) <> '')
-    cONSTRAINT chk_branch_phone_number
+    CONSTRAINT chk_branch_municipality_cannot_be_empty
+        CHECK (BTRIM(municipality) <> ''),
+    CONSTRAINT chk_branch_locality_cannot_be_empty
+        CHECK (BTRIM(locality) <> ''),
+    CONSTRAINT chk_branch_phone_number
         CHECK (phone_number ~ '^[0-9]{10}$'),
     CONSTRAINT chk_branch_email
-        CHECK (BTRIM(email) <> '' AND email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+        CHECK (BTRIM(email) <> '' AND email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
-),
+);
 
 CREATE INDEX idx_branches_name 
     ON inventory.branches (status, name);
