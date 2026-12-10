@@ -5,5 +5,5 @@ import "errors"
 var (
 
 	ErrInvalidSession = errors.New("sesion Invalida");
-	ErrSaleInProgress = errors.New("ya tienes una venta en curso o cancelala antes de iniciar otra")
+	ErrSaleInProgress = errors.New("Ya existe una venta en curso activa asociada a tu sesión")
 )
