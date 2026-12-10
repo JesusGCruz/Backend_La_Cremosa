@@ -5,14 +5,26 @@ import (
 	"errors"
 
 	"github.com/JesusGCruz/internal/pos/model"
+	"github.com/google/uuid"
 )
 
 //error si ya existe alguna venta con el cajero
-var ErrSaleExists = errors.New("repository: sale already exists for chashier")
+var (
+	ErrSaleExists = errors.New("repository: sale already exists for chashier")
+	// ErrSaleNotFound: el cajero no tiene ninguna venta guardada.
+	ErrSaleNotFound = errors.New("repository: sale not found for cashier")
+)
 
 //Sale es el contrato de almacenamiento de la venta en curso
 type Sale interface {
 	//create guarda la venta solo si el cajero no tiene otra
 	//si ya existe otra, devuelve ErrSaleExists
 	Create(ctx context.Context, s model.Sale)error
+	// Update modifica la venta del cajero de forma atómica. Entrega a fn una copia
+	// de la venta; si fn devuelve nil, esa copia queda guardada, y si devuelve un
+	// error, no se guarda nada y el error se propaga tal cual.
+	//
+	// fn corre con la venta bloqueada: debe ser rápida y no llamar a otros módulos.
+	// Si el cajero no tiene venta, devuelve ErrSaleNotFound sin llamar a fn.
+	update(ctx context.Context, cashierID uuid.UUID, fn func(*model.Sale)error)(model.Sale, error)
 }
