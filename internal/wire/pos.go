@@ -1,8 +1,29 @@
 package wire
 
 import (
-	"github.com/JesusGCruz/internal/platform/database"
-	"github.com/gin-gonic/gin"
-)
 
-func withPOS(db database.Provider, router *gin.RouterGroup) {}
+	"github.com/JesusGCruz/internal/pos/handler"
+	"github.com/JesusGCruz/internal/pos/repository"
+	"github.com/JesusGCruz/internal/pos/service"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+// TEMPORAL: cajero y sucursal fijos mientras no exista AUTH.
+// BORRAR junto con handler/session_fake.go cuando llegue el módulo real.
+var (
+	fakeCashierID = uuid.MustParse("00000000-0000-0000-0000-0000000000c1")
+	fakeBranchID  = uuid.MustParse("00000000-0000-0000-0000-0000000000b1")
+)
+// Wire construye la cadena repository → service → handler y registra las rutas.
+// La inyección va de abajo hacia arriba y cada constructor recibe interfaces.
+func withPOS( router *gin.RouterGroup) {
+	repo := repository.NewSaleMemory()
+	svc := service.NewSale(repo)
+	h := handler.NewSale(svc)
+
+	resolver := handler.NewFakeSessionResolver(fakeCashierID,fakeBranchID)
+	// RequireSession se aplica al grupo completo: ninguna ruta de POS que se
+	// agregue después queda sin sesión.
+	api := router.Group("/pos",handler.RequiereSession(resolver))
+	api.POST("/sales",h.Start)
+}

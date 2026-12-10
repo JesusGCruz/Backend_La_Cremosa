@@ -31,7 +31,7 @@ func Run() error {
 	// Iniciar modulos
 	withCatalog(db, v1)
 	withInventory(db, v1)
-	withPOS(db, v1)
+	withPOS(v1)
 
 	if err := router.Run(cfg.Server.Port); err != nil {
 		return fmt.Errorf("router run: %w", err)
