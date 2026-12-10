@@ -40,6 +40,7 @@ func (c CreateBranch) ToModel() model.Branch {
 
 // Branch representa la respuesta JSON de una sucursal registrada
 type Branch struct {
+	ID             string    `json:"id"`
 	Name           string    `json:"name"`
 	Neighborhood   string    `json:"neighborhood"`
 	Street         string    `json:"street"`
@@ -59,6 +60,7 @@ type Branch struct {
 // FromBranch convierte una entidad model.Branch en su representación JSON de respuesta
 func FromBranch(b model.Branch) Branch {
 	return Branch{
+		ID:             b.ID,
 		Name:           b.Name,
 		Neighborhood:   b.Neighborhood,
 		Street:         b.Street,
