@@ -49,3 +49,28 @@ func scanProduct(s scanner) (model.Product, error) {
 
 	return p, nil
 }
+
+
+
+func scanVariant(s scanner) (model.Variant, error) {
+	var (
+		v   model.Variant
+		err error
+	)
+
+	err = s.Scan(
+		&v.ID,
+		&v.ProductID,
+		&v.SKU,
+		&v.Price,
+		&v.Attributes,
+		&v.IsActive,
+		&v.CreatedAt,
+		&v.UpdatedAt,
+	)
+	if err != nil {
+		return model.Variant{}, fmt.Errorf("scan variant: %w", err)
+	}
+
+	return v, nil
+}
