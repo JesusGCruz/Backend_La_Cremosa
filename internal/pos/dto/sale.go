@@ -43,16 +43,19 @@ type AddItemResult struct {
 }
 // FromSale traduce la entidad del dominio a la forma que ve el cliente.
 func FromSale(s model.Sale) Sale {
-	items :=make([]SaleItem,0,len(s.Items))
-	for _,it:=range s.Items {
-		items=append(items, SaleItem{
+	// make con len 0 y no var: un slice nil se serializa como null, y la pantalla
+	// necesita [] cuando la venta aún no tiene líneas.
+	items := make([]SaleItem, 0, len(s.Items))
+	for _, it := range s.Items {
+		items = append(items, SaleItem{
 			VariantID: it.VariantID.String(),
 			Name:      it.Name,
-			Quantity:  it.Quantity,
 			UnitPrice: it.UnitPrice.StringFixed(2),
+			Quantity:  it.Quantity,
 			Subtotal:  it.Subtotal.StringFixed(2),
 		})
 	}
+
 	return Sale{
 		ID:        s.ID.String(),
 		CashierID: s.CashierID.String(),
@@ -60,14 +63,11 @@ func FromSale(s model.Sale) Sale {
 		Status:    string(s.Status),
 		StartedAt: s.StartedAt,
 		Items:     items,
-		Total:     s.Total.String(),
+		Total:     s.Total.StringFixed(2),
 	}
 }
 
-func FromeAddItem(s model.Sale, warning string) AddItemResult {
-	return AddItemResult{
-		Sale: FromSale(s),
-		Warning: warning,
-	}
+// FromAddItem arma la respuesta de agregar variante.
+func FromAddItem(s model.Sale, warning string) AddItemResult {
+	return AddItemResult{Sale: FromSale(s), Warning: warning}
 }
-

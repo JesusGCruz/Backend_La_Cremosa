@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 // TEMPORAL: cajero y sucursal fijos mientras no exista AUTH.
-// BORRAR junto con handler/session_fake.go cuando llegue el módulo real.
+// BORRAR con handler/session_fake.go cuando se agrege el módulo real.
 var (
 	fakeCashierID = uuid.MustParse("00000000-0000-0000-0000-0000000000c1")
 	fakeBranchID  = uuid.MustParse("00000000-0000-0000-0000-0000000000b1")
@@ -26,4 +26,5 @@ func withPOS( router *gin.RouterGroup) {
 	// agregue después queda sin sesión.
 	api := router.Group("/pos",handler.RequiereSession(resolver))
 	api.POST("/sales",h.Start)
+	api.POST("/sales/:id/items", h.AddItem)
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 type AddItemResult struct{
-	sale model.Sale
+	Sale model.Sale
 	Warning string
 }
 type Sale interface{
@@ -151,7 +151,7 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 		return AddItemResult{}, fmt.Errorf("agregar variante: %w", err)
 	}
 
-	return AddItemResult{sale: updated, Warning: warning}, nil
+	return AddItemResult{Sale: updated, Warning: warning}, nil
 }
 
 // mapSaleLookupError traduce un fallo de lectura de la venta.

@@ -4,13 +4,24 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
+
 	"github.com/JesusGCruz/internal/pos/dto"
 	"github.com/JesusGCruz/internal/pos/service"
 	"github.com/gin-gonic/gin"
 )
+const (
+	// el identificador no cumple el formato (el 14.a sale del service).
+	msgInvalidVariantFormat = "El identificador ingresado es inválido o no cumple con el formato establecido"
+	// El id de venta de la ruta no es un uuid. El CU no define este caso.
+	msgInvalidSaleID = "Venta no encontrada o identificador inválido"
+	msgGeneric       = "Ocurrió un error. Intenta nuevamente."
+)
 
 type Sale interface {
 	Start (c *gin.Context )
+	AddItem(c *gin.Context)
 }
 
 type sale struct{
@@ -34,13 +45,69 @@ func (h *sale) Start(c *gin.Context) {
 	c.JSON(http.StatusCreated, dto.FromSale(created))
 }
 
-func (h *sale)fail(c *gin.Context, err error) {
+func (h *sale) AddItem(c *gin.Context) {
+	sess, ok := SessionFrom(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesión inválida"})
+		return
+	}
+
+	saleID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
+		return
+	}
+
+	var in dto.AddItem
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: bindingMessage(err)})
+		return
+	}
+
+	result, err := h.svc.AddItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, in.VariantID)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.FromAddItem(result.Sale, result.Warning))
+}
+
+// bindingMessage convierte el error técnico del validador en el mensaje del CU.
+// Nunca se devuelve el texto crudo del validador: el CU prohíbe datos técnicos.
+func bindingMessage(err error) string {
+	var verrs validator.ValidationErrors
+	if errors.As(err, &verrs) {
+		for _, fe := range verrs {
+			if fe.Tag() == "required" {
+				return service.ErrEmptyVariantCode.Error() // 14.a
+			}
+		}
+	}
+	return msgInvalidVariantFormat // 14.b, y también JSON mal formado
+}
+
+// fail traduce errores del service a HTTP. Los de negocio tienen mensaje seguro
+// para el cajero; cualquier otro se registra y se responde genérico.
+func (h *sale) fail(c *gin.Context, err error) {
+	var status int
 	switch {
 	case errors.Is(err, service.ErrInvalidSession):
-		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: err.Error()})
-	case errors.Is(err, service.ErrSaleInProgress):
-		c.JSON(http.StatusConflict, dto.ErrorResponse{Error: err.Error()})
+		status = http.StatusUnauthorized
+	case errors.Is(err, service.ErrEmptyVariantCode):
+		status = http.StatusBadRequest
+	case errors.Is(err, service.ErrVariantNotFound):
+		status = http.StatusNotFound
+	case errors.Is(err, service.ErrVariantInactive), errors.Is(err, service.ErrInvalidPrice):
+		status = http.StatusUnprocessableEntity
+	case errors.Is(err, service.ErrSaleInProgress),
+		errors.Is(err, service.ErrSaleNotModifiable),
+		errors.Is(err, service.ErrInsufficientStock):
+		status = http.StatusConflict
 	default:
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: "Ocurrió un error. Intenta nuevamente."})
+		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: msgGeneric})
+		return
 	}
+
+	c.JSON(status, dto.ErrorResponse{Error: err.Error()})
 }
