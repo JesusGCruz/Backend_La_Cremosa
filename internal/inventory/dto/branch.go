@@ -77,3 +77,17 @@ func FromBranch(b model.Branch) Branch {
 		UpdatedAt:      b.UpdatedAt,
 	}
 }
+
+// SuccessResponse define la estructura JSON para las respuestas exitosas
+type SuccessResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
+}
+
+// SuccessResponse define la estructura JSON para las respuestas de error
+type ErrorResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+	Field   string `json:"field,omitempty"`
+}
