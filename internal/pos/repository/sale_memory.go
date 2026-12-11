@@ -30,7 +30,7 @@ func (r *saleMemory) Create(_ context.Context, s model.Sale) error {
 	return nil
 }
 
-func (r *saleMemory) update(_ context.Context, cashierID uuid.UUID, fn func(*model.Sale) error) (model.Sale, error) {
+func (r *saleMemory) Update(_ context.Context, cashierID uuid.UUID, fn func(*model.Sale) error) (model.Sale, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -51,4 +51,15 @@ func (r *saleMemory) update(_ context.Context, cashierID uuid.UUID, fn func(*mod
 func clone(s model.Sale) model.Sale{
 	s.Items = append([]model.SaleItem(nil), s.Items...)
 	return s
+}
+
+func (r *saleMemory) Get(_ context.Context, cashierID uuid.UUID) (model.Sale, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	stored, ok:= r.sales[cashierID]
+	if !ok {
+		return model.Sale{}, ErrSaleNotFound
+	}
+	return clone(stored), nil 
 }

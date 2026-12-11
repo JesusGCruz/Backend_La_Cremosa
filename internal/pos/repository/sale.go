@@ -26,5 +26,8 @@ type Sale interface {
 	//
 	// fn corre con la venta bloqueada: debe ser rápida y no llamar a otros módulos.
 	// Si el cajero no tiene venta, devuelve ErrSaleNotFound sin llamar a fn.
-	update(ctx context.Context, cashierID uuid.UUID, fn func(*model.Sale)error)(model.Sale, error)
+	Update(ctx context.Context, cashierID uuid.UUID, fn func(*model.Sale)error)(model.Sale, error)
+
+	Get(ctx context.Context,CashierID uuid.UUID)(model.Sale,error)
+
 }

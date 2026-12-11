@@ -4,25 +4,36 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/JesusGCruz/internal/pos/model"
 	"github.com/JesusGCruz/internal/pos/repository"
 	"github.com/JesusGCruz/internal/pos/util"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
-
+type AddItemResult struct{
+	sale model.Sale
+	Warning string
+}
 type Sale interface{
 	Start(ctx context.Context, cashierID,branchID uuid.UUID)(model.Sale, error)
+
+	AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUID, codeVariant string) (AddItemResult,error)
 }
+//se agregan las interfaces de comunicacion a la estructura de la venta
 type sale struct{
 	repo repository.Sale
+	catalog Catalog
+	inventory Inventory
 }
 
 var _ Sale = (*sale)(nil)
-
-func NewSale(repo repository.Sale) Sale {
-	return &sale{repo: repo}
+// NewSale recibe interfaces, nunca structs concretos: en un test se le pasan
+// fakes y el service corre sin ningún otro módulo.
+func NewSale(repo repository.Sale,catalog Catalog,inventory Inventory) Sale {
+	return &sale{repo: repo, catalog: catalog, inventory: inventory}
 }
 
 func (s *sale) Start(ctx context.Context, cashierID,branchID uuid.UUID)(model.Sale,error)  {
@@ -45,4 +56,114 @@ func (s *sale) Start(ctx context.Context, cashierID,branchID uuid.UUID)(model.Sa
 	return model.Sale{},fmt.Errorf("iniciar venta %w", err)
 	}
 	return newSale, nil
+}
+
+func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUID, rawCode string) (AddItemResult, error) {
+	if cashierID == uuid.Nil || branchID == uuid.Nil || saleID == uuid.Nil {
+		return AddItemResult{}, ErrInvalidSession
+	}
+
+	// Paso 14: el dto ya filtró lo grueso; aquí se limpia y se descarta "solo espacios".
+	code := strings.TrimSpace(rawCode)
+	if code == "" {
+		return AddItemResult{}, ErrEmptyVariantCode
+	}
+
+	// Paso 15 (revisión rápida): si la venta no sirve, no molestamos a nadie más.
+	current, err := s.repo.Get(ctx, cashierID)
+	if err != nil {
+		return AddItemResult{}, mapSaleLookupError(err)
+	}
+	if err := checkModifiable(current, saleID, branchID); err != nil {
+		return AddItemResult{}, err
+	}
+
+	// Paso 16: la variante. Barato y probable de fallar, por eso va antes que INV.
+	variant, err := s.catalog.FindVariant(ctx, code)
+	if err != nil {
+		if errors.Is(err, ErrVariantNotFound) {
+			return AddItemResult{}, ErrVariantNotFound
+		}
+		return AddItemResult{}, fmt.Errorf("consultar variante: %w", err)
+	}
+	if !variant.Active {
+		return AddItemResult{}, ErrVariantInactive
+	}
+	if !variant.Price.IsPositive() {
+		return AddItemResult{}, ErrInvalidPrice
+	}
+
+	// Paso 17 (consulta): las existencias se piden AQUÍ, fuera del bloqueo. La
+	// comparación contra lo ya acumulado se hace dentro de Update.
+	stock, err := s.inventory.StockFor(ctx, branchID, variant.ID)
+	if err != nil {
+		return AddItemResult{}, fmt.Errorf("consultar existencias: %w", err)
+	}
+
+	// Pasos 15 (definitivo), 17 (regla) y 18: todo lo que depende de la venta
+	// actual va dentro del bloqueo.
+	var warning string
+	updated, err := s.repo.Update(ctx, cashierID, func(current *model.Sale) error {
+		warning = "" // fn podría repetirse con otro repository; no arrastrar un aviso viejo
+
+		if err := checkModifiable(*current, saleID, branchID); err != nil {
+			return err
+		}
+
+		idx := finItem(current.Items, variant.ID)
+		quantity := 1
+		if idx >= 0 {
+			quantity = current.Items[idx].Quantity + 1
+		}
+
+		if quantity > stock.Available {
+			if !stock.AllowsNegative {
+				return ErrInsufficientStock
+			}
+			warning = WarningNegativeStock
+		}
+
+		if idx >= 0 {
+			// Ya estaba: se suma 1 y se conserva el precio con que se agregó.
+			item := &current.Items[idx]
+			item.Quantity = quantity
+			item.Subtotal = item.UnitPrice.Mul(decimal.NewFromInt(int64(quantity)))
+		} else {
+			current.Items = append(current.Items, model.SaleItem{
+				VariantID: variant.ID,
+				Name:      variant.Attributes,
+				UnitPrice: variant.Price,
+				Quantity:  1,
+				Subtotal:  variant.Price,
+			})
+		}
+
+		current.Total = calculateTotal(current.Items)
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, repository.ErrSaleNotFound) {
+			return AddItemResult{}, ErrSaleNotModifiable
+		}
+		if isBusinessError(err) {
+			return AddItemResult{}, err
+		}
+		return AddItemResult{}, fmt.Errorf("agregar variante: %w", err)
+	}
+
+	return AddItemResult{sale: updated, Warning: warning}, nil
+}
+
+// mapSaleLookupError traduce un fallo de lectura de la venta.
+func mapSaleLookupError(err error) error {
+	if errors.Is(err, repository.ErrSaleNotFound) {
+		return ErrSaleNotModifiable
+	}
+	return fmt.Errorf("consultar venta: %w", err)
+}
+
+// isBusinessError dice si el error ya es uno del catálogo del service, para no
+// envolverlo como si fuera un fallo inesperado.
+func isBusinessError(err error) bool {
+	return errors.Is(err, ErrSaleNotModifiable) || errors.Is(err, ErrInsufficientStock)
 }
