@@ -28,3 +28,24 @@ func scanCategory(s scanner) (model.Category, error) {
 
 	return c, nil
 }
+
+func scanProduct(s scanner) (model.Product, error) {
+	var (
+		p   model.Product
+		err error
+	)
+
+	err = s.Scan(
+		&p.ID,
+		&p.CategoryID,
+		&p.Name,
+		&p.IsActive,
+		&p.CreatedAt,
+		&p.UpdatedAt,
+	)
+	if err != nil {
+		return model.Product{}, fmt.Errorf("scan product: %w", err)
+	}
+
+	return p, nil
+}
