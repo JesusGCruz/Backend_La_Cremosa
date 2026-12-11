@@ -10,8 +10,15 @@ import (
 
 func withCatalog(db database.Provider, router *gin.RouterGroup) {
 	categoryRep := repository.NewCategory(db)
+	productRep := repository.NewProduct(db)
+	variantRep := repository.NewVariant(db)
+
 	createCategoryS := service.NewCreateCategoryUseCase(categoryRep)
+	findVariantBySKUS := service.NewFindVariantBySKUUseCase(categoryRep, productRep, variantRep)
+
 	createCategoryH := handler.NewCategory(createCategoryS)
+	productH := handler.NewVariant(findVariantBySKUS)
 
 	router.POST("/categories", createCategoryH.CreateCategory)
+	router.GET("/products/variants/:sku", productH.FindVariantBySKU)
 }
