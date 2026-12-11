@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -39,33 +38,4 @@ func (h *category) CreateCategory(c *gin.Context) {
 		"message": "Category Created",
 		"data":    dto.FromModel(mCategory),
 	})
-
-}
-
-func handleError(c *gin.Context, err error) {
-	status := http.StatusBadRequest
-	res := dto.CategoryError{
-		Message: err.Error(),
-	}
-
-	switch {
-	case errors.Is(err, service.ErrInvalidNameLength):
-		res.Code = "ErrInvalidNameLength"
-	case errors.Is(err, service.ErrEmptyName):
-		res.Code = "ErrEmptyName"
-	case errors.Is(err, service.ErrContainsSpecialCharacters):
-		res.Code = "ErrContainsSpecialCharacters"
-	case errors.Is(err, service.ErrMissingLetters):
-		res.Code = "ErrMissingLetters"
-	case errors.Is(err, service.ErrDuplicateCategory):
-		res.Code = "ErrDuplicateCategory"
-	case errors.Is(err, service.ErrInvalidBody):
-		res.Code = "ErrInvalidBody"
-	default:
-		status = http.StatusInternalServerError
-		res.Code = "UnexpectedError"
-		res.Message = "Unexpected error in the central service"
-	}
-
-	c.JSON(status, res)
 }
