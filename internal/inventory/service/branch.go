@@ -99,11 +99,7 @@ func validateAndNormalizeBranch(in model.Branch) (model.Branch, error) {
 		return model.Branch{}, err
 	}
 
-	out.ExteriorNumber, err = validateRequiredText("exterior_number", in.ExteriorNumber, 1, 15, util.MatchesAddressNumberChars,
-		"El número exterior es obligatorio y no puede estar vacío; si la dirección no cuenta con número exterior, escriba S/N",
-		"El número exterior debe tener entre 1 y 15 caracteres",
-		"El número exterior solamente puede contener números (0-9), letras (a-z, A-Z, acentos, ñ/Ñ), espacios, barra diagonal (/), puntos (.) y guiones (-)")
-
+	out.ExteriorNumber, err = validateExteriorNumber(in.ExteriorNumber)
 	if err != nil {
 		return model.Branch{}, err
 	}
@@ -186,6 +182,46 @@ func validateRequiredText(field string, raw string, min, max int, matchFn func(s
 	return cleaned, nil
 }
 
+// validateExteriorNumber verifica que el campo contenga "S/N" no importa si son mayúsculas o minúsculas, normalizándolo a "S/N"
+// o un número exterior valido con al menos un dígito o símbolos bien formados.
+func validateExteriorNumber(raw string) (string, error) {
+	cleaned := strings.TrimSpace(raw)
+	if cleaned == "" {
+		return "", &model.ValidationError{
+			Field:   "exterior_number",
+			Message: "El número exterior es obligatorio y no puede estar vacío; si la dirección no cuenta con número exterior, escriba S/N",
+		}
+	}
+
+	if !util.HasLengthBetween(cleaned, 1, 15) {
+		return "", &model.ValidationError{
+			Field:   "exterior_number",
+			Message: "El número exterior debe tener entre 1 y 15 caracteres",
+		}
+	}
+
+	if strings.EqualFold(cleaned, "S/N") {
+		return "S/N", nil
+	}
+
+	if !util.MatchesAddressNumberChars(cleaned) {
+		return "", &model.ValidationError{
+			Field:   "exterior_number",
+			Message: "El número exterior solamente puede contener números (0-9), letras (a-z, A-Z, acentos, ñ/Ñ), espacios, barra diagonal (/), puntos (.) y guiones (-)",
+		}
+	}
+
+	if !util.HasDigit(cleaned) || !util.HasCleanAddressSymbols(cleaned) {
+		return "", &model.ValidationError{
+			Field:   "exterior_number",
+			Message: "El número exterior debe contener al menos un dígito y un formato válido (por ejemplo: 123, 45-A, Km 4.5); si no cuenta con número, escriba S/N",
+		}
+	}
+
+	return cleaned, nil
+
+}
+
 // validateInteriorNumber aplica para el campo numero interior, si el valor es nulo o solo contiene espacios,
 // se normaliza a nil y omite validaciones
 func validateInteriorNumber(raw *string) (*string, error) {
@@ -205,6 +241,20 @@ func validateInteriorNumber(raw *string) (*string, error) {
 		return nil, &model.ValidationError{
 			Field:   "interior_number",
 			Message: "El número interior solamente puede contener números (0-9), letras (a-z, A-Z, acentos, ñ/Ñ), espacios, barra diagonal (/), puntos (.) y guiones (-)",
+		}
+	}
+
+	if strings.EqualFold(*cleaned, "S/N") {
+		return nil, &model.ValidationError{
+			Field:   "interior_number",
+			Message: "El número interior es opcional; si la dirección no cuenta con número interior, deje el campo vacío en lugar de escribir S/N",
+		}
+	}
+
+	if !util.HasAlphanumeric(*cleaned) || !util.HasCleanAddressSymbols(*cleaned) {
+		return nil, &model.ValidationError{
+			Field:   "interior_number",
+			Message: "El número interior debe tener un formato válido (por ejemplo: 4B, Depto 2, Local A, PB)",
 		}
 	}
 

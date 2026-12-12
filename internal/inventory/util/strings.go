@@ -3,13 +3,14 @@ package util
 import (
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
 var (
 
 	//Busca cadenas que solo contengan letras, numeros, espacios, puntos y guiones
-	reAlphaNumSpaceDotHyphen = regexp.MustCompile(`^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ .-]+$`)
+	reAlphaNumSpaceDotHyphen = regexp.MustCompile(`^[a-zA-Z0-9'áéíóúÁÉÍÓÚüÜñÑ .-]+$`)
 
 	//Busca cadenas que solo contengan letras, numeros, espacios, puntos, guiones y diagonales
 	reAddressNumberChars = regexp.MustCompile(`^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ /.-]+$`)
@@ -105,4 +106,61 @@ func HasAllowedEmailChars(s string) bool {
 // Valida que el correo electronico tenga un formato estandar
 func IsValidEmailFormat(s string) bool {
 	return reEmailFormat.MatchString(s)
+}
+
+// HasDigit valida que la cadena contenga al menos un digito ACII (0-9)
+func HasDigit(s string) bool {
+	for i := 0; i < len(s); i++ {
+
+		if s[i] >= '0' && s[i] <= '9' {
+			return true
+		}
+	}
+
+	return false
+}
+
+// HasAlphanumeric valida que la cadena contenga al menos una letra (incluyendo acentos y ñ) o un digito
+func HasAlphanumeric(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// HasCleanAddressSymbols valida quue la cadena no inicie ni termine con simbolos (/, -, .)
+// y que no tenga dos symbolos seguidos (ni separados solo por espacios)
+func HasCleanAddressSymbols(s string) bool {
+	runes := []rune(s)
+
+	if len(runes) == 0 {
+		return false
+	}
+
+	if isAddressSymbol(runes[0]) || isAddressSymbol(runes[len(runes)-1]) {
+		return false
+	}
+
+	prevWasSymbol := false
+	for _, r := range runes {
+		if r == ' ' {
+			continue
+		}
+
+		if isAddressSymbol(r) {
+			if prevWasSymbol {
+				return false
+			}
+			prevWasSymbol = true
+		} else {
+			prevWasSymbol = false
+		}
+	}
+	return true
+}
+
+func isAddressSymbol(r rune) bool {
+	return r == '/' || r == '-' || r == '.'
 }
