@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/JesusGCruz/internal/pos/model"
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 // ErrorResponse es la forma de todo error que sale por HTTP.
@@ -40,6 +42,13 @@ type SaleItem struct {
 type AddItemResult struct {
 	Sale Sale `json:"sale"`
 	Warning string `json:"warning,omitempty"`
+}
+type VariantLookupResponse struct{
+	VariantID      uuid.UUID `json:"variant_id"`
+    Name           string    `json:"name"`
+    UnitPrice      decimal.Decimal   `json:"unit_price"` // o decimal.Decimal según uses
+    AvailableStock int       `json:"available_stock"`
+	Active 		bool `json:"active"`
 }
 // FromSale traduce la entidad del dominio a la forma que ve el cliente.
 func FromSale(s model.Sale) Sale {
