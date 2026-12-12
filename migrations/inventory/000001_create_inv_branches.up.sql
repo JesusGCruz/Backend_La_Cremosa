@@ -22,7 +22,7 @@ CREATE TABLE inventory.branches (
     state VARCHAR(100) NOT NULL,
     municipality VARCHAR(100) NOT NULL,
     locality VARCHAR(100) NOT NULL,
-    phone_number VARCHAR(15) NOT NULL,
+    phone_number VARCHAR(10) NOT NULL,
     email VARCHAR(100) NOT NULL,
     status BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
