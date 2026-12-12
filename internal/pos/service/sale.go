@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JesusGCruz/internal/pos/dto"
 	"github.com/JesusGCruz/internal/pos/model"
 	"github.com/JesusGCruz/internal/pos/repository"
 	"github.com/JesusGCruz/internal/pos/util"
@@ -21,6 +22,8 @@ type Sale interface{
 	Start(ctx context.Context, cashierID,branchID uuid.UUID)(model.Sale, error)
 
 	AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUID, codeVariant string) (AddItemResult,error)
+
+	LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeVariant string)(dto.VariantLookupResponse, error)
 }
 //se agregan las interfaces de comunicacion a la estructura de la venta
 type sale struct{
@@ -63,13 +66,13 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 		return AddItemResult{}, ErrInvalidSession
 	}
 
-	// Paso 14: el dto ya filtró lo grueso; aquí se limpia y se descarta "solo espacios".
+	// aquí se limpia y se descarta "solo espacios".
 	code := strings.TrimSpace(rawCode)
 	if code == "" {
 		return AddItemResult{}, ErrEmptyVariantCode
 	}
 
-	// Paso 15 (revisión rápida): si la venta no sirve, no molestamos a nadie más.
+	// (revisión rápida): si la venta no sirve, no molestamos a nadie más.
 	current, err := s.repo.Get(ctx, cashierID)
 	if err != nil {
 		return AddItemResult{}, mapSaleLookupError(err)
@@ -78,7 +81,7 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 		return AddItemResult{}, err
 	}
 
-	// Paso 16: la variante. Barato y probable de fallar, por eso va antes que INV.
+	// Pla variante y probable de fallar, por eso va antes que INV.
 	variant, err := s.catalog.FindVariant(ctx, code)
 	if err != nil {
 		if errors.Is(err, ErrVariantNotFound) {
@@ -93,14 +96,14 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 		return AddItemResult{}, ErrInvalidPrice
 	}
 
-	// Paso 17 (consulta): las existencias se piden AQUÍ, fuera del bloqueo. La
+	// (consulta): las existencias se piden AQUÍ, fuera del bloqueo. La
 	// comparación contra lo ya acumulado se hace dentro de Update.
 	stock, err := s.inventory.StockFor(ctx, branchID, variant.ID)
 	if err != nil {
 		return AddItemResult{}, fmt.Errorf("consultar existencias: %w", err)
 	}
 
-	// Pasos 15 (definitivo), 17 (regla) y 18: todo lo que depende de la venta
+	//(definitivo),  (regla) : todo lo que depende de la venta
 	// actual va dentro del bloqueo.
 	var warning string
 	updated, err := s.repo.Update(ctx, cashierID, func(current *model.Sale) error {
@@ -152,6 +155,34 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 	}
 
 	return AddItemResult{Sale: updated, Warning: warning}, nil
+}
+
+func (s *sale)LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeVariant string)(dto.VariantLookupResponse, error){
+	if branch_id== uuid.Nil{
+		return dto.VariantLookupResponse{},ErrInvalidSession
+	}
+
+	code:= strings.TrimSpace(codeVariant)
+	if code=="" {
+		return dto.VariantLookupResponse{},ErrEmptyVariantCode
+	}
+	
+	variant,err:= s.catalog.FindVariant(ctx, code)
+	if err != nil {
+		if errors.Is(err, ErrVariantNotFound) {
+			return dto.VariantLookupResponse{}, ErrVariantNotFound
+		}
+		return dto.VariantLookupResponse{}, fmt.Errorf("consultar variante: %w", err)
+	}
+
+
+	stock,err :=s.inventory.StockFor(ctx,branch_id,variant.ID)
+	if err!=nil {
+		return dto.VariantLookupResponse{},fmt.Errorf("getting stock for variant %s: %w", variant.ID, err)
+	} 	
+
+	return dto.VariantLookupResponse{VariantID: variant.ID,Name: variant.Attributes,UnitPrice: variant.Price,AvailableStock:stock.Available,Active: variant.Active},nil
+
 }
 
 // mapSaleLookupError traduce un fallo de lectura de la venta.
