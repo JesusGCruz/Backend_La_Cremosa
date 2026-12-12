@@ -27,4 +27,5 @@ func withPOS( router *gin.RouterGroup) {
 	api := router.Group("/pos",handler.RequiereSession(resolver))
 	api.POST("/sales",h.Start)
 	api.POST("/sales/:id/items", h.AddItem)
+	api.GET("/sale/",h.LookupVariantByCode)
 }
