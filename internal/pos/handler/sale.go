@@ -20,8 +20,9 @@ const (
 )
 
 type Sale interface {
-	Start (c *gin.Context )
+	Start(c *gin.Context )
 	AddItem(c *gin.Context)
+	LookupVariantByCode(c *gin.Context)
 }
 
 type sale struct{
@@ -71,6 +72,28 @@ func (h *sale) AddItem(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, dto.FromAddItem(result.Sale, result.Warning))
+}
+
+func (h *sale)LookupVariantByCode(c *gin.Context){
+	sess,ok:=SessionFrom(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesión inválida"})
+		return
+	}
+
+	var in dto.AddItem
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: bindingMessage(err)})
+		return
+	}
+
+	result,err:= h.svc.LookupVariantByCode(c.Request.Context(),sess.BranchID,in.VariantID)
+	if err !=nil {
+		h.fail(c,err)
+		return
+	}
+	
+	c.JSON(http.StatusOK,result)
 }
 
 // bindingMessage convierte el error técnico del validador en el mensaje del CU.
