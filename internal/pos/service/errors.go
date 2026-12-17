@@ -17,6 +17,7 @@ var (
 	ErrBranchID = errors.New("Verificar la sucursal desde donde se consulta")
 	ErrInvalidQuantity = errors.New("Ingrese una cantidad entera mayor que cero")
 	ErrItemNotInSale = errors.New("Variante no encontrada en la venta")
+	ErrRemoveFailed = errors.New("No fue posible eliminar la variante. Intente nuevamente")
 )
 
 const WarningNegativeStock = "Sin existencias suficientes registradas en el sistema. Puedes continuar con la venta; informa al administrador"

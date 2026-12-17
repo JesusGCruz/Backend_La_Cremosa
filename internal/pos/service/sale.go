@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,6 +27,7 @@ type Sale interface{
 	LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeVariant string)(dto.VariantLookupResponse, error)
 
 	ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,variantID uuid.UUID, quantity int)(AddItemResult,error)
+	RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID uuid.UUID)(model.Sale,error)
 }
 //se agregan las interfaces de comunicacion a la estructura de la venta
 type sale struct{
@@ -237,9 +239,41 @@ func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,vari
 	return nil
 	})
 	if err!=nil {
-		return AddItemResult{},mapUpdtedError("ca,niar cantidad",err)
+		return AddItemResult{},mapUpdtedError("canbiar cantidad",err)
 	}
 	return AddItemResult{Sale: updated,Warning: warning},nil
+}
+
+func (s *sale)RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID uuid.UUID)(model.Sale,error)  {
+	if cashierID==uuid.Nil||branchID==uuid.Nil||saleID==uuid.Nil {
+		return model.Sale{},ErrInvalidSession
+	}
+
+	update,err:=s.repo.Update(ctx,cashierID,func(s *model.Sale) error {
+		if err:=checkModifiable(*s,saleID,branchID);err!=nil {
+			return err
+		}
+
+		idx:=finItem(s.Items,variantID)
+		if idx<0 {
+			return ErrItemNotInSale
+		}
+
+		s.Items = slices.Delete(s.Items,idx,idx+1)
+		s.Total =calculateTotal(s.Items)
+		return nil
+	})
+	if err!=nil{
+		if errors.Is(err,repository.ErrSaleNotFound) {
+		return model.Sale{},ErrSaleNotModifiable		
+		}
+	
+	if isBusinessError(err) {
+		return model.Sale{},err
+	}
+	return model.Sale{},fmt.Errorf("%w: %w",ErrRemoveFailed,err)
+	}
+	return update,nil
 }
 
 func mapUpdtedError(op string,er error) error {
