@@ -24,6 +24,8 @@ type Sale interface{
 	AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUID, codeVariant string) (AddItemResult,error)
 
 	LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeVariant string)(dto.VariantLookupResponse, error)
+
+	ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,variantID uuid.UUID, quantity int)(AddItemResult,error)
 }
 //se agregan las interfaces de comunicacion a la estructura de la venta
 type sale struct{
@@ -119,12 +121,11 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 			quantity = current.Items[idx].Quantity + 1
 		}
 
-		if quantity > stock.Available {
-			if !stock.AllowsNegative {
-				return ErrInsufficientStock
-			}
-			warning = WarningNegativeStock
+		war,err:=checkStock(quantity,stock)
+		if err!=nil {
+			return err
 		}
+		warning = war
 
 		if idx >= 0 {
 			// Ya estaba: se suma 1 y se conserva el precio con que se agregó.
@@ -185,6 +186,72 @@ func (s *sale)LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeV
 
 }
 
+func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,variantID uuid.UUID, quantity int)(AddItemResult,error) {
+	if cashierID==uuid.Nil||branchID==uuid.Nil || saleID==uuid.Nil{
+		return AddItemResult{},ErrInvalidSession
+	}
+	if quantity<=0 {
+		return AddItemResult{},ErrInvalidQuantity		
+	}
+
+	currentSale,err:=s.repo.Get(ctx,cashierID) 
+	
+	if err!=nil {
+		return AddItemResult{},mapSaleLookupError(err)
+	}
+
+	if err:=checkModifiable(currentSale,saleID,branchID);err!=nil {
+		return AddItemResult{},err
+	}
+	if finItem(currentSale.Items,variantID)<0 {
+		return AddItemResult{},ErrItemNotInSale
+	}
+
+	stoc,err:=s.inventory.StockFor(ctx,branchID,variantID)
+	if err!=nil {
+		return AddItemResult{},fmt.Errorf("consultar existencias:%w", err)
+	}
+	var warning string
+	updated,err:=s.repo.Update(ctx,cashierID,func(s *model.Sale) error {
+	warning=""
+
+	if err:=checkModifiable(*s,saleID,branchID);err!=nil {
+		return err
+	}	
+
+	idx:=finItem(s.Items,variantID)
+	if idx<0 {
+		return ErrItemNotInSale
+	}
+
+	war,err:=checkStock(quantity,stoc)
+	if err!=nil {
+		return err
+	}
+	warning=war
+
+	item:=&s.Items[idx]
+	item.Quantity =quantity
+	item.Subtotal =item.UnitPrice.Mul(decimal.NewFromInt(int64(quantity)))
+	s.Total = calculateTotal(s.Items)
+	return nil
+	})
+	if err!=nil {
+		return AddItemResult{},mapUpdtedError("ca,niar cantidad",err)
+	}
+	return AddItemResult{Sale: updated,Warning: warning},nil
+}
+
+func mapUpdtedError(op string,er error) error {
+	if errors.Is(er,repository.ErrSaleNotFound) {
+		return ErrSaleNotModifiable
+	}
+	if isBusinessError(er) {
+		return	er
+	}
+	return fmt.Errorf("%s: %w",op,er)
+}
+
 // mapSaleLookupError traduce un fallo de lectura de la venta.
 func mapSaleLookupError(err error) error {
 	if errors.Is(err, repository.ErrSaleNotFound) {
@@ -196,5 +263,6 @@ func mapSaleLookupError(err error) error {
 // isBusinessError dice si el error ya es uno del catálogo del service, para no
 // envolverlo como si fuera un fallo inesperado.
 func isBusinessError(err error) bool {
-	return errors.Is(err, ErrSaleNotModifiable) || errors.Is(err, ErrInsufficientStock)
+	return errors.Is(err, ErrSaleNotModifiable) || errors.Is(err, ErrInsufficientStock) ||
+	errors.Is(err,ErrItemNotInSale)
 }

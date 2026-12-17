@@ -32,3 +32,16 @@ func calculateTotal (items []model.SaleItem)decimal.Decimal  {
 	}
 	return total
 }
+
+//realiza la comparacion de la cantidad que quedaria en la venta contra las existencias,Si no alcanzan y la sucursal no permite
+//negativos, rechaza; si los permite deja pasar con un aviso
+
+func checkStock(quantity int,stock Stock) (warning string, err error) {
+	if  quantity <= stock.Available{
+		return "",nil
+	}
+	if !stock.AllowsNegative {
+		return "",ErrInsufficientStock
+	}	
+	return WarningNegativeStock,nil
+}
