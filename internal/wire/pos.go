@@ -28,4 +28,6 @@ func withPOS( router *gin.RouterGroup) {
 	api.POST("/sales",h.Start)
 	api.POST("/sales/:id/items", h.AddItem)
 	api.GET("/sale/",h.LookupVariantByCode)
+	api.PATCH("/sales/:id/items/:variant_id",h.ChangeQuantity)
+	api.DELETE("/sales/:id/items/:variant_id",h.RemoveItem)
 }
