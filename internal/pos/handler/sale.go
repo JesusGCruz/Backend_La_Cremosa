@@ -6,7 +6,6 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
-
 	"github.com/JesusGCruz/internal/pos/dto"
 	"github.com/JesusGCruz/internal/pos/service"
 	"github.com/gin-gonic/gin"
@@ -17,12 +16,14 @@ const (
 	// El id de venta de la ruta no es un uuid. El CU no define este caso.
 	msgInvalidSaleID = "Venta no encontrada o identificador inválido"
 	msgGeneric       = "Ocurrió un error. Intenta nuevamente."
+	msgItemNotInSale = "Variante no encontrada en la venta"
 )
 
 type Sale interface {
 	Start(c *gin.Context )
 	AddItem(c *gin.Context)
 	LookupVariantByCode(c *gin.Context)
+	ChangeQuantity(c *gin.Context)
 }
 
 type sale struct{
@@ -96,6 +97,40 @@ func (h *sale)LookupVariantByCode(c *gin.Context){
 	c.JSON(http.StatusOK,result)
 }
 
+func (h *sale) ChangeQuantity(c *gin.Context)  {
+	sess,ok:=SessionFrom(c)
+
+	if !ok {
+		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesión inválida"})
+		return
+	}
+
+	saleId,err:=uuid.Parse(c.Param("id"))
+	if err!=nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
+		return
+	}
+
+	variantID,err:=uuid.Parse(c.Param("variant_id"))
+	if err!=nil {
+	c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgItemNotInSale})
+	return	
+	}
+
+	var in dto.ChangeQuantity
+	if err:=c.ShouldBindJSON(&in);err!=nil{
+		c.JSON(http.StatusBadRequest,dto.ErrorResponse{Error: service.ErrInvalidQuantity.Error()})
+		return
+	}
+	result,err:=h.svc.ChangeQuantity(c.Request.Context(),sess.CashierID,sess.BranchID,saleId,variantID,in.Quantity)
+	if err!=nil {
+		h.fail(c,err)
+		return
+	}
+
+	c.JSON(http.StatusOK,dto.FromAddItem(result.Sale,result.Warning))
+}
+
 // bindingMessage convierte el error técnico del validador en el mensaje del CU.
 // Nunca se devuelve el texto crudo del validador: el CU prohíbe datos técnicos.
 func bindingMessage(err error) string {
@@ -127,6 +162,10 @@ func (h *sale) fail(c *gin.Context, err error) {
 		errors.Is(err, service.ErrSaleNotModifiable),
 		errors.Is(err, service.ErrInsufficientStock):
 		status = http.StatusConflict
+	case errors.Is(err,service.ErrInvalidQuantity):
+		status = http.StatusBadRequest
+	case errors.Is(err,service.ErrItemNotInSale):
+		status = http.StatusNotFound		
 	default:
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: msgGeneric})
 		return
