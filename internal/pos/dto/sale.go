@@ -50,6 +50,11 @@ type VariantLookupResponse struct{
     AvailableStock int       `json:"available_stock"`
 	Active 		bool `json:"active"`
 }
+
+//ChangeQuantity es el body de PATCH /api/v1/pos/sales/{id}/items/{variant_id}
+type ChangeQuantity struct{
+	Quantity int `json:"quantity" binding:"required,gt=0"`
+}
 // FromSale traduce la entidad del dominio a la forma que ve el cliente.
 func FromSale(s model.Sale) Sale {
 	// make con len 0 y no var: un slice nil se serializa como null, y la pantalla
