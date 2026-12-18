@@ -25,6 +25,7 @@ type Sale interface {
 	LookupVariantByCode(c *gin.Context)
 	ChangeQuantity(c *gin.Context)
 	RemoveItem(c *gin.Context)
+	Cancel(c *gin.Context)
 }
 
 type sale struct{
@@ -158,6 +159,27 @@ func (h *sale)RemoveItem(c *gin.Context)  {
 	}
 
 	c.JSON(http.StatusOK,dto.FromSale(updated))
+}
+
+func (h *sale)Cancel(c *gin.Context)  {
+	sess,ok:=SessionFrom(c)
+
+	if !ok {
+		c.JSON(http.StatusBadRequest,dto.ErrorResponse{Error: "sesión invalida"})
+		return
+	}
+
+	saleID,err:=uuid.Parse(c.Param("id"))
+	if err!=nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
+		return
+	}
+	if err:=h.svc.Cancel(c.Request.Context(),sess.CashierID,sess.BranchID,saleID);err!=nil {
+		h.fail(c,err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"id": saleID, "status": "cancelled"})
 }
 
 // bindingMessage convierte el error técnico del validador en el mensaje del CU.
