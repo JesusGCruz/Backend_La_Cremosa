@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
 	"github.com/JesusGCruz/internal/catalog/repository"
@@ -33,24 +35,31 @@ func NewFindVariantBySKUUseCase(
 
 func (s *findVariantBySKUUseCase) Execute(ctx context.Context, sku string) (dto.VariantDetails, error) {
 	// validar el sku
-	
+
 	// Validar la existencia
-	variant, exists, err := s.repoV.FindBySKU(ctx, sku)
+	// truena si no encuentra nada
+	variant, err := s.repoV.FindBySKU(ctx, sku)
+	if errors.Is(err, sql.ErrNoRows) {
+		return dto.VariantDetails{}, ErrVariantNotFound
+	}
 	if err != nil {
 		return dto.VariantDetails{}, err
 	}
-	if !exists {
-		return dto.VariantDetails{}, ErrVariantNotFound
-	}
 
 	// Recuperar información del producto asociado
-	product, exists, err := s.repoP.FindByID(ctx, variant.ProductID)
+	product, err := s.repoP.FindByID(ctx, variant.ProductID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return dto.VariantDetails{}, ErrProductNotFound
+	}
 	if err != nil {
 		return dto.VariantDetails{}, err
 	}
 	
 	// Recuperar información de la categoria asociada
 	category, err := s.repoC.FindByID(ctx, product.CategoryID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return dto.VariantDetails{}, ErrCategoryNotFound
+	}
 	if err != nil {
 		return dto.VariantDetails{}, err
 	}

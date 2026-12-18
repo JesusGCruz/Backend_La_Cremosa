@@ -9,7 +9,7 @@ import (
 )
 
 type Variant interface {
-	FindBySKU(ctx context.Context, sku string) (model.Variant, bool, error)
+	FindBySKU(ctx context.Context, sku string) (model.Variant, error)
 }
 
 type variant struct {
@@ -22,7 +22,7 @@ func NewVariant(db database.Provider) Variant {
 	return &variant{db: db}
 }
 
-func (r *variant) FindBySKU(ctx context.Context, sku string) (model.Variant, bool, error) {
+func (r *variant) FindBySKU(ctx context.Context, sku string) (model.Variant, error) {
 	const q = `SELECT id, product_id, sku, price, attributes, is_active, created_at, updated_at 
 	FROM catalog.variants
 	WHERE UPPER(sku) = UPPER($1)`
@@ -30,8 +30,8 @@ func (r *variant) FindBySKU(ctx context.Context, sku string) (model.Variant, boo
 
 	v, err := scanVariant(row)
 	if err != nil {
-		return model.Variant{}, false, fmt.Errorf("find variant by SKU: %w", err)
+		return model.Variant{}, fmt.Errorf("find variant by %s: %w", sku, err)
 	}
 
-	return v, true, nil
+	return v, nil
 }

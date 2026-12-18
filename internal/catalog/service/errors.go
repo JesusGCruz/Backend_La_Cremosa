@@ -12,6 +12,10 @@ var (
 	ErrContainsSpecialCharacters = errors.New("category name contains invalid characters")
 	ErrMissingLetters            = errors.New("category name must contain two or more letters")
 	ErrDuplicateCategory         = errors.New("category already exists")
+	ErrCategoryNotFound          = errors.New("category not found")
+
+	// Product exceptions
+	ErrProductNotFound = errors.New("product not found")
 
 	// Variant exceptions
 	ErrVariantNotFound = errors.New("variant not found")

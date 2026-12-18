@@ -51,9 +51,9 @@ func VariantDetailsFromModels(v model.Variant, p model.Product, c model.Category
 			IsActive: p.IsActive,
 		},
 		Category: CategoryForVariant{
-			ID:       p.ID,
-			Name:     p.Name,
-			IsActive: p.IsActive,
+			ID:       c.ID,
+			Name:     c.Name,
+			IsActive: c.IsActive,
 		},
 	}
 }
