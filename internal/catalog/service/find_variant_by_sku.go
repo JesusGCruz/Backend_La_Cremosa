@@ -4,8 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
+	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/catalog/repository"
 )
 
@@ -54,7 +57,7 @@ func (s *findVariantBySKUUseCase) Execute(ctx context.Context, sku string) (dto.
 	if err != nil {
 		return dto.VariantDetails{}, err
 	}
-	
+
 	// Recuperar información de la categoria asociada
 	category, err := s.repoC.FindByID(ctx, product.CategoryID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -66,6 +69,23 @@ func (s *findVariantBySKUUseCase) Execute(ctx context.Context, sku string) (dto.
 
 	// Construir la respuesta
 	vDetails := dto.VariantDetailsFromModels(variant, product, category)
+	vDetails.DisplayName = composeDisplayName(variant, product, category)
 
 	return vDetails, nil
 }
+
+func composeDisplayName(v model.Variant, p model.Product, c model.Category) string {
+	parts := []string{c.Name, p.Name}
+
+	dnLenght := 0
+	for key, value := range v.Attributes {
+		parts = append(parts, key, fmt.Sprint(value))
+		dnLenght++
+		if dnLenght >= 2 {
+			break
+		}
+	}
+
+	return strings.Join(parts, " ")
+}
+

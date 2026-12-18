@@ -7,9 +7,10 @@ import (
 )
 
 type VariantDetails struct {
-	Variant  Variant            `json:"variant"`
-	Product  ProductForVariant  `json:"product"`
-	Category CategoryForVariant `json:"category"`
+	Variant     Variant            `json:"variant"`
+	Product     ProductForVariant  `json:"product"`
+	Category    CategoryForVariant `json:"category"`
+	DisplayName string             `json:"display_name"`
 }
 
 type Variant struct {
