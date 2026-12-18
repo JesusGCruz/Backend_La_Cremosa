@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
-// TEMPORAL: cajero y sucursal fijos mientras no exista AUTH.
+// TEMPORAL: cajero y sucursal fijos mientras no existe AUTH.
 // BORRAR con handler/session_fake.go cuando se agrege el módulo real.
 var (
 	fakeCashierID = uuid.MustParse("00000000-0000-0000-0000-0000000000c1")
@@ -30,4 +30,5 @@ func withPOS( router *gin.RouterGroup) {
 	api.GET("/sale/",h.LookupVariantByCode)
 	api.PATCH("/sales/:id/items/:variant_id",h.ChangeQuantity)
 	api.DELETE("/sales/:id/items/:variant_id",h.RemoveItem)
+	api.DELETE("/sales/:id",h.Cancel)
 }
