@@ -18,7 +18,7 @@ var (
 // La inyección va de abajo hacia arriba y cada constructor recibe interfaces.
 func withPOS( router *gin.RouterGroup) {
 	repo := repository.NewSaleMemory()
-	svc := service.NewSale(repo,newFakeCatalog(),newFakeInventory())
+	svc := service.NewSale(repo)
 	h := handler.NewSale(svc)
 
 	resolver := handler.NewFakeSessionResolver(fakeCashierID,fakeBranchID)

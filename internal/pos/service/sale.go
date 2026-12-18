@@ -41,8 +41,8 @@ type sale struct{
 var _ Sale = (*sale)(nil)
 // NewSale recibe interfaces, nunca structs concretos: en un test se le pasan
 // fakes y el service corre sin ningún otro módulo.
-func NewSale(repo repository.Sale,catalog Catalog,inventory Inventory) Sale {
-	return &sale{repo: repo, catalog: catalog, inventory: inventory}
+func NewSale(repo repository.Sale) Sale {
+	return &sale{repo: repo}
 }
 
 func (s *sale) Start(ctx context.Context, cashierID,branchID uuid.UUID)(model.Sale,error)  {
