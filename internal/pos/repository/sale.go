@@ -29,5 +29,11 @@ type Sale interface {
 	Update(ctx context.Context, cashierID uuid.UUID, fn func(*model.Sale)error)(model.Sale, error)
 
 	Get(ctx context.Context,CashierID uuid.UUID)(model.Sale,error)
+	// Delete elimina la venta del cajero solo si guard devuelve nil. guard recibe
+	// una copia de la venta y corre con el bloqueo tomado, así la comprobación y el
+	// borrado son una sola operación. Si guard devuelve un error, no se borra nada
+	// y el error se propaga. Si el cajero no tiene venta, devuelve ErrSaleNotFound
+	// sin llamar a guard.
+	Delete(ctx context.Context,cashierID uuid.UUID,guard func (s model.Sale)error)error
 
 }

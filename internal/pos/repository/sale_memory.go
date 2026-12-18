@@ -46,6 +46,21 @@ func (r *saleMemory) Update(_ context.Context, cashierID uuid.UUID, fn func(*mod
 	r.sales[cashierID] = clone(work)
 	return clone(work), nil
 }
+func (r *saleMemory)Delete(_ context.Context,cashierID uuid.UUID, guard func(s model.Sale)error)error  {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	stored,ok:=r.sales[cashierID]
+	if !ok {
+		return ErrSaleNotFound
+	}
+	if err:= guard(clone(stored));err!=nil {
+		return nil
+	}
+
+	delete(r.sales,cashierID)
+	return nil
+}
 // clone copia la venta con su propio slice de líneas. Copiar la struct no basta:
 // el slice comparte memoria con el original, y dos copias podrían pisarse.
 func clone(s model.Sale) model.Sale{
