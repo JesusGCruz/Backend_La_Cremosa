@@ -28,6 +28,8 @@ type Sale interface{
 
 	ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,variantID uuid.UUID, quantity int)(AddItemResult,error)
 	RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID uuid.UUID)(model.Sale,error)
+
+	Cancel(ctx context.Context,cashierID,branchID,saleID uuid.UUID)error
 }
 //se agregan las interfaces de comunicacion a la estructura de la venta
 type sale struct{
@@ -274,6 +276,26 @@ func (s *sale)RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID
 	return model.Sale{},fmt.Errorf("%w: %w",ErrRemoveFailed,err)
 	}
 	return update,nil
+}
+
+func (s *sale) Cancel(ctx context.Context,cashierID,branchID,saleId uuid.UUID)error{
+	if cashierID==uuid.Nil ||branchID==uuid.Nil||saleId==uuid.Nil {
+		return ErrInvalidSession
+	}
+
+	err:=s.repo.Delete(ctx,cashierID, func(s model.Sale) error {
+		return checkModifiable(s,saleId,branchID)
+	})
+	if err!=nil {
+		if errors.Is(err, repository.ErrSaleNotFound) {
+			return ErrSaleNotModifiable
+		}
+		if isBusinessError(err) {
+			return err
+		}
+		return fmt.Errorf("cancelar venta: %w",err)
+	}
+	return nil
 }
 
 func mapUpdtedError(op string,er error) error {
