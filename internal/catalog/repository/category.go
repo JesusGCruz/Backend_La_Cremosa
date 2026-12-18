@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/platform/database"
@@ -11,18 +12,20 @@ import (
 type Category interface {
 	Create(ctx context.Context, cat model.Category) error
 	List(ctx context.Context) ([]model.Category, error)
+	FindByID(ctx context.Context, id string) (model.Category, error)
 	FindByName(ctx context.Context, name string) (model.Category, error)
 	ExistsByName(ctx context.Context, name string) (bool, error)
 }
 
 type category struct {
-	db database.Provider
+	log *slog.Logger
+	db  database.Provider
 }
 
 var _ Category = (*category)(nil)
 
-func NewCategory(db database.Provider) Category {
-	return &category{db: db}
+func NewCategory(log *slog.Logger, db database.Provider) Category {
+	return &category{log: log, db: db}
 }
 
 func (r *category) Create(ctx context.Context, cat model.Category) error {
@@ -58,6 +61,19 @@ func (r *category) List(ctx context.Context) ([]model.Category, error) {
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("rows of the list: %w", err)
+	}
+
+	return out, nil
+}
+
+func (r *category) FindByID(ctx context.Context, id string) (model.Category, error) {
+	const q = `SELECT id, name, is_active, created_at, updated_at 
+	FROM catalog.categories WHERE id = $1`
+
+	row := r.db.GetExecutor(ctx).QueryRow(ctx, q, id)
+	out, err := scanCategory(row)
+	if err != nil {
+		return model.Category{}, fmt.Errorf("category not found: %w", err)
 	}
 
 	return out, nil
