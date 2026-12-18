@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/platform/database"
@@ -17,13 +18,14 @@ type Category interface {
 }
 
 type category struct {
-	db database.Provider
+	log *slog.Logger
+	db  database.Provider
 }
 
 var _ Category = (*category)(nil)
 
-func NewCategory(db database.Provider) Category {
-	return &category{db: db}
+func NewCategory(log *slog.Logger, db database.Provider) Category {
+	return &category{log: log, db: db}
 }
 
 func (r *category) Create(ctx context.Context, cat model.Category) error {

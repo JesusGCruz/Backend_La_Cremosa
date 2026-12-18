@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"strings"
 	"time"
@@ -20,11 +21,12 @@ type CreateCategoryUseCase interface {
 }
 
 type createCategoryUseCase struct {
+	log  *slog.Logger
 	repo repository.Category
 }
 
-func NewCreateCategoryUseCase(repo repository.Category) CreateCategoryUseCase {
-	return &createCategoryUseCase{repo: repo}
+func NewCreateCategoryUseCase(log *slog.Logger, repo repository.Category) CreateCategoryUseCase {
+	return &createCategoryUseCase{log: log, repo: repo}
 }
 
 func (s *createCategoryUseCase) Execute(ctx context.Context, category dto.CreateCategoryInput) (model.Category, error) {

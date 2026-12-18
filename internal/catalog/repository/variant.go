@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/platform/database"
@@ -13,12 +14,13 @@ type Variant interface {
 }
 
 type variant struct {
-	db database.Provider
+	log *slog.Logger
+	db  database.Provider
 }
 
 var _ Variant = (*variant)(nil)
 
-func NewVariant(db database.Provider) Variant {
+func NewVariant(log *slog.Logger, db database.Provider) Variant {
 	return &variant{db: db}
 }
 

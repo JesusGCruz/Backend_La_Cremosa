@@ -4,16 +4,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
 	"github.com/JesusGCruz/internal/catalog/service"
 	"github.com/gin-gonic/gin"
 )
 
-func handleError(c *gin.Context, err error) {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-
+func handleError(c *gin.Context, log *slog.Logger, err error) {
 	status := http.StatusBadRequest
 	res := dto.ErrorResponse{
 		Message: err.Error(),
@@ -39,7 +36,7 @@ func handleError(c *gin.Context, err error) {
 		status = http.StatusInternalServerError
 		res.Code = "UnexpectedError"
 		res.Message = "Unexpected error in the central service"
-		logger.Error("Server Error",
+		log.Error("Server Error",
 			slog.String("error", err.Error()),
 			slog.String("path", c.FullPath()),
 		)

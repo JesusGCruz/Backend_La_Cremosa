@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/platform/database"
@@ -13,11 +14,12 @@ type Product interface {
 }
 
 type product struct {
-	db database.Provider
+	log *slog.Logger
+	db  database.Provider
 }
 
-func NewProduct(db database.Provider) Product {
-	return &product{db: db}
+func NewProduct(log *slog.Logger, db database.Provider) Product {
+	return &product{log: log, db: db}
 }
 
 func (r *product) FindByID(ctx context.Context, id string) (model.Product, error) {

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
@@ -14,23 +15,27 @@ type Category interface {
 }
 
 type category struct {
+	log              *slog.Logger
 	createCategoryUC service.CreateCategoryUseCase
 }
 
-func NewCategory(serv service.CreateCategoryUseCase) Category {
-	return &category{createCategoryUC: serv}
+func NewCategory(log *slog.Logger, serv service.CreateCategoryUseCase) Category {
+	return &category{
+		log:              log,
+		createCategoryUC: serv,
+	}
 }
 
 func (h *category) CreateCategory(c *gin.Context) {
 	var createCategory dto.CreateCategoryInput
 	if err := c.ShouldBindBodyWithJSON(&createCategory); err != nil {
-		handleError(c, fmt.Errorf("%w: %w", service.ErrInvalidBody, err))
+		handleError(c, h.log, fmt.Errorf("%w: %w", service.ErrInvalidBody, err))
 		return
 	}
 
 	mCategory, err := h.createCategoryUC.Execute(c, createCategory)
 	if err != nil {
-		handleError(c, err)
+		handleError(c, h.log, err)
 		return
 	}
 

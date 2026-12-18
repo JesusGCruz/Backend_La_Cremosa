@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/JesusGCruz/internal/catalog/service"
@@ -12,17 +13,18 @@ type Variant interface {
 }
 
 type variant struct {
+	log                *slog.Logger
 	findVariantBySKUUC service.FindVariantBySKUUseCase
 }
 
-func NewVariant(serv service.FindVariantBySKUUseCase) Variant {
-	return &variant{findVariantBySKUUC: serv}
+func NewVariant(log *slog.Logger, serv service.FindVariantBySKUUseCase) Variant {
+	return &variant{log: log, findVariantBySKUUC: serv}
 }
 
 func (h *variant) FindVariantBySKU(c *gin.Context) {
 	variant, err := h.findVariantBySKUUC.Execute(c, c.Param("sku"))
 	if err != nil {
-		handleError(c, err)
+		handleError(c, h.log, err)
 		return
 	}
 

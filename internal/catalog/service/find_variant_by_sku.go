@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
@@ -17,6 +18,7 @@ type FindVariantBySKUUseCase interface {
 }
 
 type findVariantBySKUUseCase struct {
+	log   *slog.Logger
 	repoC repository.Category
 	repoP repository.Product
 	repoV repository.Variant
@@ -25,11 +27,13 @@ type findVariantBySKUUseCase struct {
 var _ FindVariantBySKUUseCase = (*findVariantBySKUUseCase)(nil)
 
 func NewFindVariantBySKUUseCase(
+	log *slog.Logger,
 	repoC repository.Category,
 	repoP repository.Product,
 	repoV repository.Variant,
 ) FindVariantBySKUUseCase {
 	return &findVariantBySKUUseCase{
+		log:   log,
 		repoC: repoC,
 		repoP: repoP,
 		repoV: repoV,
@@ -88,4 +92,3 @@ func composeDisplayName(v model.Variant, p model.Product, c model.Category) stri
 
 	return strings.Join(parts, " ")
 }
-
