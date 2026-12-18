@@ -1,6 +1,9 @@
 package wire
 
 import (
+	"log/slog"
+	"os"
+
 	"github.com/JesusGCruz/internal/catalog/handler"
 	"github.com/JesusGCruz/internal/catalog/repository"
 	"github.com/JesusGCruz/internal/catalog/service"
@@ -9,9 +12,18 @@ import (
 )
 
 func withCatalog(db database.Provider, router *gin.RouterGroup) {
-	categoryRep := repository.NewCategory(db)
-	createCategoryS := service.NewCreateCategoryUseCase(categoryRep)
-	createCategoryH := handler.NewCategory(createCategoryS)
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
+	categoryRep := repository.NewCategory(logger, db)
+	productRep := repository.NewProduct(logger, db)
+	variantRep := repository.NewVariant(logger, db)
+
+	createCategoryS := service.NewCreateCategoryUseCase(logger, categoryRep)
+	findVariantBySKUS := service.NewFindVariantBySKUUseCase(logger, categoryRep, productRep, variantRep)
+
+	createCategoryH := handler.NewCategory(logger, createCategoryS)
+	productH := handler.NewVariant(logger, findVariantBySKUS)
 
 	router.POST("/categories", createCategoryH.CreateCategory)
+	router.GET("/products/variants/:sku", productH.FindVariantBySKU)
 }
