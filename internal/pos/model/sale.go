@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 type SaleStatus string
 
@@ -19,4 +20,6 @@ type Sale struct {
 	BranchID  uuid.UUID
 	Status    SaleStatus
 	StartedAt time.Time
+	Items     []SaleItem
+	Total     decimal.Decimal
 }
