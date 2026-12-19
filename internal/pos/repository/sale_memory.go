@@ -55,7 +55,7 @@ func (r *saleMemory)Delete(_ context.Context,cashierID uuid.UUID, guard func(s m
 		return ErrSaleNotFound
 	}
 	if err:= guard(clone(stored));err!=nil {
-		return nil
+		return err
 	}
 
 	delete(r.sales,cashierID)
