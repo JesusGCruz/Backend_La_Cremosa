@@ -34,9 +34,9 @@ func Run() error {
 	v1 := router.Group("/api/v1")
 
 	// Iniciar modulos
-	finvariantUC := withCatalog(logger, db, v1)
+	catalogAPI := withCatalog(logger, db, v1)
 	withInventory(db, v1)
-	withPOS(v1, finvariantUC)
+	withPOS(v1, catalogAPI)
 
 	if err := router.Run(cfg.Server.Port); err != nil {
 		return fmt.Errorf("router run: %w", err)
