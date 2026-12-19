@@ -12,14 +12,14 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type posCatalogadapter struct{	
+type posCatalogAdapter struct{	
 	uc catalogScv.FindVariantBySKUUseCase
 }
 
-var _ posSvc.Catalog = (*posCatalogadapter)(nil)
+var _ posSvc.Catalog = (*posCatalogAdapter)(nil)
 
-func (a *posCatalogadapter) FindVariant(ctx context.Context,codeVariant string)(posSvc.VariantInfo,error) {
-	detailvariant,err:=a.uc.Execute(ctx,codeVariant)
+func (a *posCatalogAdapter) FindVariant(ctx context.Context,codeVariant string)(posSvc.VariantInfo,error) {
+	detailVariant,err:=a.uc.Execute(ctx,codeVariant)
 
 	if err!=nil {
 		if errors.Is(err,catalogScv.ErrVariantNotFound) {
@@ -28,24 +28,24 @@ func (a *posCatalogadapter) FindVariant(ctx context.Context,codeVariant string)(
 		return posSvc.VariantInfo{},err
 	}
 
-	id,err:= uuid.Parse(detailvariant.Variant.ID)
+	id,err:= uuid.Parse(detailVariant.Variant.ID)
 
 	if err !=nil {
 		return posSvc.VariantInfo{},fmt.Errorf("invalid variant id: %w",err)
 	}
 	//eliminar cuando se cambie de tipo any a tipo decimal 
-	price, err := toDecimal(detailvariant.Variant.Price)
+	price, err := toDecimal(detailVariant.Variant.Price)
 	if err != nil {
 		return posSvc.VariantInfo{}, err
 	}
-	//falta agregar el price =   Price: detailvariant.Variant.Price
+	//falta agregar el price =   Price: detailVariant.Variant.Price
 	return posSvc.VariantInfo{ID: id,
-		Attributes: detailvariant.DisplayName,
+		Attributes: detailVariant.DisplayName,
 	//modificar
 		Price: price,
-		Active: detailvariant.Variant.IsActive&&
-		detailvariant.Product.IsActive&&
-		detailvariant.Category.IsActive},nil
+		Active: detailVariant.Variant.IsActive&&
+		detailVariant.Product.IsActive&&
+		detailVariant.Category.IsActive},nil
 
 }
 //quitar cuando cambies de tipo any a decimal

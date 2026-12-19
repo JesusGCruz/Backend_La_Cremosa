@@ -69,7 +69,7 @@ func (h *sale) AddItem(c *gin.Context) {
 		return
 	}
 
-	result, err := h.svc.AddItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, in.VariantID)
+	result, err := h.svc.AddItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, in.VariantCode)
 	if err != nil {
 		if result.Sale.ID != uuid.Nil {
 			if status, ok := businessErrorStatus(err); ok {
@@ -100,7 +100,7 @@ func (h *sale) LookupVariantByCode(c *gin.Context) {
 		return
 	}
 
-	result, err := h.svc.LookupVariantByCode(c.Request.Context(), sess.BranchID, in.VariantID)
+	result, err := h.svc.LookupVariantByCode(c.Request.Context(), sess.BranchID, in.VariantCode)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -117,7 +117,7 @@ func (h *sale) ChangeQuantity(c *gin.Context) {
 		return
 	}
 
-	saleId, err := uuid.Parse(c.Param("id"))
+	saleID, err := uuid.Parse(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
 		return
@@ -134,7 +134,7 @@ func (h *sale) ChangeQuantity(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: service.ErrInvalidQuantity.Error()})
 		return
 	}
-	result, err := h.svc.ChangeQuantity(c.Request.Context(), sess.CashierID, sess.BranchID, saleId, variantID, in.Quantity)
+	result, err := h.svc.ChangeQuantity(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, variantID, in.Quantity)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -146,7 +146,7 @@ func (h *sale) ChangeQuantity(c *gin.Context) {
 func (h *sale) RemoveItem(c *gin.Context) {
 	sess, ok := SessionFrom(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesion invalida"})
+		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesión invalida"})
 		return
 	}
 
@@ -156,13 +156,13 @@ func (h *sale) RemoveItem(c *gin.Context) {
 		return
 	}
 
-	variantid, err := uuid.Parse(c.Param("variant_id"))
+	variantID, err := uuid.Parse(c.Param("variant_id"))
 	if err != nil {
 		c.JSON(http.StatusNotFound, dto.ErrorResponse{Error: msgItemNotInSale})
 		return
 	}
 
-	updated, err := h.svc.RemoveItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, variantid)
+	updated, err := h.svc.RemoveItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, variantID)
 	if err != nil {
 		h.fail(c, err)
 		return

@@ -21,14 +21,14 @@ var (
 // La inyección va de abajo hacia arriba y cada constructor recibe interfaces.
 func withPOS( router *gin.RouterGroup,findVariantUC catalogSvc.FindVariantBySKUUseCase) {
 	repo := repository.NewSaleMemory()
-	catAdapter := &posCatalogadapter{uc: findVariantUC}
+	catAdapter := &posCatalogAdapter{uc: findVariantUC}
 	svc := service.NewSale(repo,catAdapter,&fakeInventory{})
 	h := handler.NewSale(svc)
 
 	resolver := handler.NewFakeSessionResolver(fakeCashierID,fakeBranchID)
 	// RequireSession se aplica al grupo completo: ninguna ruta de POS que se
 	// agregue después queda sin sesión.
-	api := router.Group("/pos",handler.RequiereSession(resolver))
+	api := router.Group("/pos",handler.RequireSession(resolver))
 	api.POST("/sales",h.Start)
 	api.POST("/sales/:id/items", h.AddItem)
 	api.GET("/sale/",h.LookupVariantByCode)

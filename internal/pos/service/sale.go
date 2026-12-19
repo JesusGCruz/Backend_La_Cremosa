@@ -119,7 +119,7 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 			return err
 		}
 
-		idx := finItem(current.Items, variant.ID)
+		idx := findItem(current.Items, variant.ID)
 		quantity := 1
 		if idx >= 0 {
 			quantity = current.Items[idx].Quantity + 1
@@ -162,8 +162,8 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 	return AddItemResult{Sale: updated, Warning: warning}, nil
 }
 
-func (s *sale)LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeVariant string)(dto.VariantLookupResponse, error){
-	if branch_id== uuid.Nil{
+func (s *sale)LookupVariantByCode(ctx context.Context, branchID uuid.UUID,codeVariant string)(dto.VariantLookupResponse, error){
+	if branchID== uuid.Nil{
 		return dto.VariantLookupResponse{},ErrInvalidSession
 	}
 
@@ -181,7 +181,7 @@ func (s *sale)LookupVariantByCode(ctx context.Context, branch_id uuid.UUID,codeV
 	}
 
 
-	stock,err :=s.inventory.StockFor(ctx,branch_id,variant.ID)
+	stock,err :=s.inventory.StockFor(ctx,branchID,variant.ID)
 	if err!=nil {
 		return dto.VariantLookupResponse{},fmt.Errorf("getting stock for variant %s: %w", variant.ID, err)
 	} 	
@@ -207,11 +207,11 @@ func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,vari
 	if err:=checkModifiable(currentSale,saleID,branchID);err!=nil {
 		return AddItemResult{},err
 	}
-	if finItem(currentSale.Items,variantID)<0 {
+	if findItem(currentSale.Items,variantID)<0 {
 		return AddItemResult{},ErrItemNotInSale
 	}
 
-	stoc,err:=s.inventory.StockFor(ctx,branchID,variantID)
+	stock,err:=s.inventory.StockFor(ctx,branchID,variantID)
 	if err!=nil {
 		return AddItemResult{},fmt.Errorf("consultar existencias:%w", err)
 	}
@@ -225,12 +225,12 @@ func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,vari
 		return err
 	}	
 
-	idx:=finItem(s.Items,variantID)
+	idx:=findItem(s.Items,variantID)
 	if idx<0 {
 		return ErrItemNotInSale
 	}
 
-	war,err:=checkStock(quantity,stoc)
+	war,err:=checkStock(quantity,stock)
 	if err!=nil {
 		return err
 	}
@@ -243,7 +243,7 @@ func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,vari
 	return nil
 	})
 	if err!=nil {
-		mapped := mapUpdtedError("cambiar cantidad",err)
+		mapped := mapUpdatedError("cambiar cantidad",err)
 		if isBusinessError(mapped) {
 			return AddItemResult{Sale: current}, mapped
 		}
@@ -264,7 +264,7 @@ func (s *sale)RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID
 			return err
 		}
 
-		idx:=finItem(s.Items,variantID)
+		idx:=findItem(s.Items,variantID)
 		if idx<0 {
 			return ErrItemNotInSale
 		}
@@ -306,7 +306,7 @@ func (s *sale) Cancel(ctx context.Context,cashierID,branchID,saleId uuid.UUID)er
 	return nil
 }
 
-func mapUpdtedError(op string,er error) error {
+func mapUpdatedError(op string,er error) error {
 	if errors.Is(er,repository.ErrSaleNotFound) {
 		return ErrSaleNotModifiable
 	}

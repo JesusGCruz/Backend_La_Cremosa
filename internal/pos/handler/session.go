@@ -23,7 +23,7 @@ type SessionResolver interface {
 //sessionKey es privado para que ningun otro paquete pueda acceder a los valores
 type sessionKey struct{}
 
-func RequiereSession(resolver SessionResolver) gin.HandlerFunc  {
+func RequireSession(resolver SessionResolver) gin.HandlerFunc  {
 	return func(c *gin.Context) {
 		ses,err:=resolver.Resolve(c)
 		if err!=nil {

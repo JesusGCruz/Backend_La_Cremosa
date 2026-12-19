@@ -14,7 +14,7 @@ func checkModifiable(s model.Sale, saleID, branchID uuid.UUID) error {
 	return nil
 }
 // findItem regresa la posición de la variante en la venta, o -1 si no está.
-func finItem(items []model.SaleItem, variantID uuid.UUID) int {
+func findItem(items []model.SaleItem, variantID uuid.UUID) int {
 	for i,it := range items {
 		if it.VariantID == variantID{
 		return i

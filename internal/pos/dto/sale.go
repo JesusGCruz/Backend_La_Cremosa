@@ -30,12 +30,12 @@ type Sale struct {
 // Solo trae el identificador que escaneó o escribió el cajero. El id de la venta
 // viaja en la ruta, y el cajero y la sucursal salen de la sesión, nunca del body.
 type AddItem struct {
-	VariantID string `json:"variant_id" binding:"required,max=64"`
+	VariantCode string `json:"variant_code" binding:"required,max=64"`
 }
 
 // SaleItem es una línea de la venta tal como la ve la pantalla.
 type SaleItem struct {
-	VariantID string `json:"variant_code"`
+	VariantID string `json:"variant_id"`
 	Name      string `json:"name"`
 	Quantity  int    `json:"quantity"`
 	UnitPrice string `json:"unit_price"`
