@@ -2,7 +2,6 @@ package wire
 
 import (
 	"log/slog"
-	"os"
 
 	"github.com/JesusGCruz/internal/catalog/handler"
 	"github.com/JesusGCruz/internal/catalog/repository"
@@ -11,9 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func withCatalog(db database.Provider, router *gin.RouterGroup) service.FindVariantBySKUUseCase{
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-
+func withCatalog(logger *slog.Logger, db database.Provider, router *gin.RouterGroup) service.FindVariantBySKUUseCase {
 	categoryRep := repository.NewCategory(logger, db)
 	productRep := repository.NewProduct(logger, db)
 	variantRep := repository.NewVariant(logger, db)
