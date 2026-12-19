@@ -41,8 +41,8 @@ type sale struct{
 var _ Sale = (*sale)(nil)
 // NewSale recibe interfaces, nunca structs concretos: en un test se le pasan
 // fakes y el service corre sin ningún otro módulo.
-func NewSale(repo repository.Sale) Sale {
-	return &sale{repo: repo}
+func NewSale(repo repository.Sale,catalog Catalog,inventory Inventory) Sale {
+	return &sale{repo: repo,catalog: catalog,inventory: inventory}
 }
 
 func (s *sale) Start(ctx context.Context, cashierID,branchID uuid.UUID)(model.Sale,error)  {
@@ -91,15 +91,15 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 	variant, err := s.catalog.FindVariant(ctx, code)
 	if err != nil {
 		if errors.Is(err, ErrVariantNotFound) {
-			return AddItemResult{}, ErrVariantNotFound
+			return AddItemResult{Sale: current}, ErrVariantNotFound
 		}
 		return AddItemResult{}, fmt.Errorf("consultar variante: %w", err)
 	}
 	if !variant.Active {
-		return AddItemResult{}, ErrVariantInactive
+		return AddItemResult{Sale: current}, ErrVariantInactive
 	}
 	if !variant.Price.IsPositive() {
-		return AddItemResult{}, ErrInvalidPrice
+		return AddItemResult{Sale: current}, ErrInvalidPrice
 	}
 
 	// (consulta): las existencias se piden AQUÍ, fuera del bloqueo. La
@@ -154,7 +154,7 @@ func (s *sale) AddItem(ctx context.Context, cashierID, branchID, saleID uuid.UUI
 			return AddItemResult{}, ErrSaleNotModifiable
 		}
 		if isBusinessError(err) {
-			return AddItemResult{}, err
+			return AddItemResult{Sale: current}, err
 		}
 		return AddItemResult{}, fmt.Errorf("agregar variante: %w", err)
 	}
@@ -216,8 +216,10 @@ func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,vari
 		return AddItemResult{},fmt.Errorf("consultar existencias:%w", err)
 	}
 	var warning string
+	var current model.Sale
 	updated,err:=s.repo.Update(ctx,cashierID,func(s *model.Sale) error {
 	warning=""
+	current = *s
 
 	if err:=checkModifiable(*s,saleID,branchID);err!=nil {
 		return err
@@ -241,7 +243,11 @@ func (s *sale)ChangeQuantity(ctx context.Context,cashierID, branchID,saleID,vari
 	return nil
 	})
 	if err!=nil {
-		return AddItemResult{},mapUpdtedError("canbiar cantidad",err)
+		mapped := mapUpdtedError("cambiar cantidad",err)
+		if isBusinessError(mapped) {
+			return AddItemResult{Sale: current}, mapped
+		}
+		return AddItemResult{}, mapped
 	}
 	return AddItemResult{Sale: updated,Warning: warning},nil
 }
@@ -251,7 +257,9 @@ func (s *sale)RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID
 		return model.Sale{},ErrInvalidSession
 	}
 
+	var current model.Sale
 	update,err:=s.repo.Update(ctx,cashierID,func(s *model.Sale) error {
+		current = *s
 		if err:=checkModifiable(*s,saleID,branchID);err!=nil {
 			return err
 		}
@@ -271,7 +279,7 @@ func (s *sale)RemoveItem(ctx context.Context,cashierID,branchID,saleID,variantID
 		}
 	
 	if isBusinessError(err) {
-		return model.Sale{},err
+		return current,err
 	}
 	return model.Sale{},fmt.Errorf("%w: %w",ErrRemoveFailed,err)
 	}

@@ -13,6 +13,10 @@ import (
 type ErrorResponse struct {
 	Error string `json:"error"`
 }
+type SaleErrorResponse struct {
+	Sale    Sale   `json:"sale"`
+	Message string `json:"message"`
+}
 type Sale struct {
 	ID        string     `json:"id"`
 	CashierID string     `json:"cashier_id"`
@@ -26,7 +30,7 @@ type Sale struct {
 // Solo trae el identificador que escaneó o escribió el cajero. El id de la venta
 // viaja en la ruta, y el cajero y la sucursal salen de la sesión, nunca del body.
 type AddItem struct {
-	VariantID string `json:"variant_code" binding:"required,max=64"`
+	VariantID string `json:"variant_id" binding:"required,max=64"`
 }
 
 // SaleItem es una línea de la venta tal como la ve la pantalla.

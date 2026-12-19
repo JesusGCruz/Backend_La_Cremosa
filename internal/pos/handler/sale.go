@@ -4,12 +4,13 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/go-playground/validator/v10"
-	"github.com/google/uuid"
 	"github.com/JesusGCruz/internal/pos/dto"
 	"github.com/JesusGCruz/internal/pos/service"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
+
 const (
 	// el identificador no cumple el formato (el 14.a sale del service).
 	msgInvalidVariantFormat = "El identificador ingresado es inválido o no cumple con el formato establecido"
@@ -20,7 +21,7 @@ const (
 )
 
 type Sale interface {
-	Start(c *gin.Context )
+	Start(c *gin.Context)
 	AddItem(c *gin.Context)
 	LookupVariantByCode(c *gin.Context)
 	ChangeQuantity(c *gin.Context)
@@ -28,7 +29,7 @@ type Sale interface {
 	Cancel(c *gin.Context)
 }
 
-type sale struct{
+type sale struct {
 	svc service.Sale
 }
 
@@ -36,14 +37,14 @@ func NewSale(svc service.Sale) Sale {
 	return &sale{svc: svc}
 }
 func (h *sale) Start(c *gin.Context) {
-	sess,ok:=SessionFrom(c)
+	sess, ok := SessionFrom(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized,dto.ErrorResponse{Error: "Sesión invalida"})
-		return 	
+		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "Sesión invalida"})
+		return
 	}
-	created,err:=h.svc.Start(c.Request.Context(),sess.CashierID,sess.BranchID)
-	if err!=nil {
-		h.fail(c,err)
+	created, err := h.svc.Start(c.Request.Context(), sess.CashierID, sess.BranchID)
+	if err != nil {
+		h.fail(c, err)
 		return
 	}
 	c.JSON(http.StatusCreated, dto.FromSale(created))
@@ -70,6 +71,15 @@ func (h *sale) AddItem(c *gin.Context) {
 
 	result, err := h.svc.AddItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, in.VariantID)
 	if err != nil {
+		if result.Sale.ID != uuid.Nil {
+			if status, ok := businessErrorStatus(err); ok {
+				c.JSON(status, dto.SaleErrorResponse{
+					Sale:    dto.FromSale(result.Sale),
+					Message: err.Error(),
+				})
+				return
+			}
+		}
 		h.fail(c, err)
 		return
 	}
@@ -77,8 +87,8 @@ func (h *sale) AddItem(c *gin.Context) {
 	c.JSON(http.StatusOK, dto.FromAddItem(result.Sale, result.Warning))
 }
 
-func (h *sale)LookupVariantByCode(c *gin.Context){
-	sess,ok:=SessionFrom(c)
+func (h *sale) LookupVariantByCode(c *gin.Context) {
+	sess, ok := SessionFrom(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesión inválida"})
 		return
@@ -90,92 +100,92 @@ func (h *sale)LookupVariantByCode(c *gin.Context){
 		return
 	}
 
-	result,err:= h.svc.LookupVariantByCode(c.Request.Context(),sess.BranchID,in.VariantID)
-	if err !=nil {
-		h.fail(c,err)
+	result, err := h.svc.LookupVariantByCode(c.Request.Context(), sess.BranchID, in.VariantID)
+	if err != nil {
+		h.fail(c, err)
 		return
 	}
-	
-	c.JSON(http.StatusOK,result)
+
+	c.JSON(http.StatusOK, result)
 }
 
-func (h *sale) ChangeQuantity(c *gin.Context)  {
-	sess,ok:=SessionFrom(c)
+func (h *sale) ChangeQuantity(c *gin.Context) {
+	sess, ok := SessionFrom(c)
 
 	if !ok {
 		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesión inválida"})
 		return
 	}
 
-	saleId,err:=uuid.Parse(c.Param("id"))
-	if err!=nil {
+	saleId, err := uuid.Parse(c.Param("id"))
+	if err != nil {
 		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
 		return
 	}
 
-	variantID,err:=uuid.Parse(c.Param("variant_id"))
-	if err!=nil {
-	c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgItemNotInSale})
-	return	
+	variantID, err := uuid.Parse(c.Param("variant_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgItemNotInSale})
+		return
 	}
 
 	var in dto.ChangeQuantity
-	if err:=c.ShouldBindJSON(&in);err!=nil{
-		c.JSON(http.StatusBadRequest,dto.ErrorResponse{Error: service.ErrInvalidQuantity.Error()})
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: service.ErrInvalidQuantity.Error()})
 		return
 	}
-	result,err:=h.svc.ChangeQuantity(c.Request.Context(),sess.CashierID,sess.BranchID,saleId,variantID,in.Quantity)
-	if err!=nil {
-		h.fail(c,err)
+	result, err := h.svc.ChangeQuantity(c.Request.Context(), sess.CashierID, sess.BranchID, saleId, variantID, in.Quantity)
+	if err != nil {
+		h.fail(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK,dto.FromAddItem(result.Sale,result.Warning))
+	c.JSON(http.StatusOK, dto.FromAddItem(result.Sale, result.Warning))
 }
 
-func (h *sale)RemoveItem(c *gin.Context)  {
-	sess,ok:=SessionFrom(c)
+func (h *sale) RemoveItem(c *gin.Context) {
+	sess, ok := SessionFrom(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized,dto.ErrorResponse{Error: "sesion invalida"})
+		c.JSON(http.StatusUnauthorized, dto.ErrorResponse{Error: "sesion invalida"})
 		return
 	}
 
-	saleID,err:=uuid.Parse(c.Param("id"))
-	if err!=nil {
-	c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
-		return	
-	}
-
-	variantid,err:=uuid.Parse(c.Param("variant_id"))
-	if err!=nil {
-	c.JSON(http.StatusNotFound, dto.ErrorResponse{Error: msgItemNotInSale})
-		return	
-	}
-	
-	updated,err:=h.svc.RemoveItem(c.Request.Context(),sess.CashierID,sess.BranchID,saleID,variantid)
-	if err!=nil {
-		h.fail(c,err)
-		return
-	}
-
-	c.JSON(http.StatusOK,dto.FromSale(updated))
-}
-
-func (h *sale)Cancel(c *gin.Context)  {
-	sess,ok:=SessionFrom(c)
-
-	if !ok {
-		c.JSON(http.StatusBadRequest,dto.ErrorResponse{Error: "sesión invalida"})
-		return
-	}
-
-	saleID,err:=uuid.Parse(c.Param("id"))
-	if err!=nil {
+	saleID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
 		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
 		return
 	}
-	if err:=h.svc.Cancel(c.Request.Context(),sess.CashierID,sess.BranchID,saleID);err!=nil {
-		h.fail(c,err)
+
+	variantid, err := uuid.Parse(c.Param("variant_id"))
+	if err != nil {
+		c.JSON(http.StatusNotFound, dto.ErrorResponse{Error: msgItemNotInSale})
+		return
+	}
+
+	updated, err := h.svc.RemoveItem(c.Request.Context(), sess.CashierID, sess.BranchID, saleID, variantid)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.FromSale(updated))
+}
+
+func (h *sale) Cancel(c *gin.Context) {
+	sess, ok := SessionFrom(c)
+
+	if !ok {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: "sesión invalida"})
+		return
+	}
+
+	saleID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Error: msgInvalidSaleID})
+		return
+	}
+	if err := h.svc.Cancel(c.Request.Context(), sess.CashierID, sess.BranchID, saleID); err != nil {
+		h.fail(c, err)
 		return
 	}
 
@@ -196,28 +206,34 @@ func bindingMessage(err error) string {
 	return msgInvalidVariantFormat // 14.b, y también JSON mal formado
 }
 
-// fail traduce errores del service a HTTP. Los de negocio tienen mensaje seguro
-// para el cajero; cualquier otro se registra y se responde genérico.
-func (h *sale) fail(c *gin.Context, err error) {
-	var status int
+func businessErrorStatus(err error) (int, bool) {
 	switch {
 	case errors.Is(err, service.ErrInvalidSession):
-		status = http.StatusUnauthorized
+		return http.StatusUnauthorized, true
 	case errors.Is(err, service.ErrEmptyVariantCode):
-		status = http.StatusBadRequest
+		return http.StatusBadRequest, true
 	case errors.Is(err, service.ErrVariantNotFound):
-		status = http.StatusNotFound
+		return http.StatusNotFound, true
 	case errors.Is(err, service.ErrVariantInactive), errors.Is(err, service.ErrInvalidPrice):
-		status = http.StatusUnprocessableEntity
+		return http.StatusUnprocessableEntity, true
 	case errors.Is(err, service.ErrSaleInProgress),
 		errors.Is(err, service.ErrSaleNotModifiable),
 		errors.Is(err, service.ErrInsufficientStock):
-		status = http.StatusConflict
-	case errors.Is(err,service.ErrInvalidQuantity):
-		status = http.StatusBadRequest
-	case errors.Is(err,service.ErrItemNotInSale):
-		status = http.StatusNotFound		
+		return http.StatusConflict, true
+	case errors.Is(err, service.ErrInvalidQuantity):
+		return http.StatusBadRequest, true
+	case errors.Is(err, service.ErrItemNotInSale):
+		return http.StatusNotFound, true
 	default:
+		return 0, false
+	}
+}
+
+// fail traduce errores del service a HTTP. Los de negocio tienen mensaje seguro
+// para el cajero; cualquier otro se registra y se responde genérico.
+func (h *sale) fail(c *gin.Context, err error) {
+	status, ok := businessErrorStatus(err)
+	if !ok {
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: msgGeneric})
 		return
 	}
