@@ -33,7 +33,7 @@ func (h *category) CreateCategory(c *gin.Context) {
 		return
 	}
 
-	mCategory, err := h.createCategoryUC.Execute(c, createCategory)
+	mCategory, err := h.createCategoryUC.Execute(c, createCategory.ToModel())
 	if err != nil {
 		handleError(c, h.log, err)
 		return
@@ -41,6 +41,6 @@ func (h *category) CreateCategory(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "Category Created",
-		"data":    dto.FromModel(mCategory),
+		"data":    dto.FromCategory(mCategory),
 	})
 }

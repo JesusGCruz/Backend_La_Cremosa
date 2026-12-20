@@ -10,14 +10,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/JesusGCruz/internal/catalog/dto"
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/catalog/repository"
 	"github.com/JesusGCruz/internal/catalog/util"
 )
 
 type CreateCategoryUseCase interface {
-	Execute(ctx context.Context, category dto.CreateCategoryInput) (model.Category, error)
+	Execute(ctx context.Context, category model.Category) (model.Category, error)
 }
 
 type createCategoryUseCase struct {
@@ -29,7 +28,7 @@ func NewCreateCategoryUseCase(log *slog.Logger, repo repository.Category) Create
 	return &createCategoryUseCase{log: log, repo: repo}
 }
 
-func (s *createCategoryUseCase) Execute(ctx context.Context, category dto.CreateCategoryInput) (model.Category, error) {
+func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Category) (model.Category, error) {
 	// #14: validar longitud minima de 2 y maxima de 35
 	lenght := utf8.RuneCountInString(category.Name)
 	if lenght < 2 || lenght > 35 {
