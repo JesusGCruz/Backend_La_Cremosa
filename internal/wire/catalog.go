@@ -2,8 +2,8 @@ package wire
 
 import (
 	"log/slog"
-	"os"
 
+	"github.com/JesusGCruz/internal/catalog"
 	"github.com/JesusGCruz/internal/catalog/handler"
 	"github.com/JesusGCruz/internal/catalog/repository"
 	"github.com/JesusGCruz/internal/catalog/service"
@@ -11,21 +11,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func withCatalog(db database.Provider, router *gin.RouterGroup) service.FindVariantBySKUUseCase{
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-
+func withCatalog(logger *slog.Logger, db database.Provider, router *gin.RouterGroup) catalog.API {
 	categoryRep := repository.NewCategory(logger, db)
 	productRep := repository.NewProduct(logger, db)
 	variantRep := repository.NewVariant(logger, db)
 
-	createCategoryS := service.NewCreateCategoryUseCase(logger, categoryRep)
-	findVariantBySKUS := service.NewFindVariantBySKUUseCase(logger, categoryRep, productRep, variantRep)
+	createCategoryUS := service.NewCreateCategoryUseCase(logger, categoryRep)
+	findVariantBySKUUS := service.NewFindVariantBySKUUseCase(logger, categoryRep, productRep, variantRep)
 
-	createCategoryH := handler.NewCategory(logger, createCategoryS)
-	productH := handler.NewVariant(logger, findVariantBySKUS)
+	createCategoryH := handler.NewCategory(logger, createCategoryUS)
+	variantH := handler.NewVariant(logger, findVariantBySKUUS)
 
 	router.POST("/categories", createCategoryH.CreateCategory)
-	router.GET("/products/variants/:sku", productH.FindVariantBySKU)
+	router.GET("/products/variants/:sku", variantH.FindVariantBySKU)
 
-	return findVariantBySKUS
+	return catalog.NewAPI(catalog.APIDependencies{
+		FindVariantBySKU: findVariantBySKUUS,
+	})
 }

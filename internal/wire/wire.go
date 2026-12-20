@@ -3,6 +3,8 @@ package wire
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"os"
 
 	"github.com/JesusGCruz/internal/config"
 	"github.com/JesusGCruz/internal/platform/database"
@@ -17,6 +19,8 @@ func Run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
 	// Conectar a la db con la configuracion definida
 	db, err := database.Open(context.Background(), cfg.Database)
 	if err != nil {
@@ -28,10 +32,11 @@ func Run() error {
 	withHealth(db, router)
 
 	v1 := router.Group("/api/v1")
+
 	// Iniciar modulos
-	finvariantUC:=withCatalog(db, v1)
+	catalogAPI := withCatalog(logger, db, v1)
 	withInventory(db, v1)
-	withPOS(v1,finvariantUC)
+	withPOS(v1, catalogAPI)
 
 	if err := router.Run(cfg.Server.Port); err != nil {
 		return fmt.Errorf("router run: %w", err)

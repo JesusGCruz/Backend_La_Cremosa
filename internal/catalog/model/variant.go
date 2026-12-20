@@ -1,12 +1,16 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+)
 
 type Variant struct {
 	ID         string
 	ProductID  string
 	SKU        string
-	Price      any
+	Price      decimal.Decimal
 	Attributes map[string]any
 	IsActive   bool
 	CreatedAt  time.Time
