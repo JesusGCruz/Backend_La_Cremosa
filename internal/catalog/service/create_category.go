@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"regexp"
@@ -29,21 +30,19 @@ func NewCreateCategoryUseCase(log *slog.Logger, repo repository.Category) Create
 }
 
 func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Category) (model.Category, error) {
-	// #14: validar longitud minima de 2 y maxima de 35
-	lenght := utf8.RuneCountInString(category.Name)
-	if lenght < 2 || lenght > 35 {
-		return model.Category{}, ErrInvalidNameLength
-	}
-
 	// #15: validar que no sean solo espacios
 	category.Name = strings.TrimSpace(category.Name)
 	if category.Name == "" {
 		return model.Category{}, ErrEmptyName
 	}
 
+	// #14: validar longitud minima de 2 y maxima de 35
+	lenght := utf8.RuneCountInString(category.Name)
+	if lenght < 2 || lenght > 35 {
+		return model.Category{}, ErrInvalidNameLength
+	}
+
 	// #16 y #18: validar que no contenga caracteres especiales
-	// preguntar si es correcto usar expresiones regulares
-	// y en caso de que si, podria hacer todas las validaciones con una.
 	re, err := regexp.Compile(`^[\p{Latin}0-9_&/-]+(?: [\p{Latin}0-9_&/-]+)*$`)
 	if err != nil {
 		return model.Category{}, fmt.Errorf("compile regular expression: %w", err)
@@ -60,7 +59,7 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Cate
 	// #19: validar que no exista otra categoria
 	exists, err := s.repo.ExistsByName(ctx, category.Name)
 	if err != nil {
-		return model.Category{}, err
+		return model.Category{}, fmt.Errorf("validate category existence: %w", err)
 	}
 	if exists {
 		return model.Category{}, model.ErrDuplicateCategory
@@ -79,7 +78,11 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Cate
 
 	// #21: enviar el registro hacia el repositorio de datos
 	if err := s.repo.Create(ctx, out); err != nil {
-		return model.Category{}, err
+		// #19: validar que no exista otra categoria
+		if errors.Is(err, model.ErrDuplicateCategory) {
+			return model.Category{}, fmt.Errorf("with name %s: %w", out.Name, err)
+		}
+		return model.Category{}, fmt.Errorf("execute create category: %w", err)
 	}
 
 	return out, nil
