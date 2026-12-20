@@ -11,33 +11,38 @@ import (
 
 // Exponer errores para su conversión
 var (
-	ErrCategoryNotFound = service.ErrCategoryNotFound
-	ErrProductNotFound  = service.ErrProductNotFound
-	ErrVariantNotFound  = service.ErrVariantNotFound
+	ErrVariantNotFound = service.ErrVariantNotFound
 )
 
 // Exponer solo lo que otros módulos pueden usar del Catálogo.
-type CatalogAPI struct {
-	FindVariantBySKU service.FindVariantBySKUUseCase
-	// Se agrega lo que pida
+type API interface {
+	FindVariantSnapshot(ctx context.Context, sku string) (VariantSnapshot, error)
 }
 
-func (api *CatalogAPI) FindVariantSnapshot(ctx context.Context, sku string) (VariantSnapshot, error) {
-	vd, err := api.FindVariantBySKU.Execute(ctx, sku)
+// Dependencias necesarias para la API de Catalog
+type APIDependencies struct {
+	FindVariantBySKU service.FindVariantBySKUUseCase
+}
+
+type catalogAPI struct {
+	findVariantBySKU service.FindVariantBySKUUseCase
+}
+
+var _ API = (*catalogAPI)(nil)
+
+func NewAPI(deps APIDependencies) API {
+	return &catalogAPI{
+		findVariantBySKU: deps.FindVariantBySKU,
+	}
+}
+
+func (api *catalogAPI) FindVariantSnapshot(ctx context.Context, sku string) (VariantSnapshot, error) {
+	vd, err := api.findVariantBySKU.Execute(ctx, sku)
 	if err != nil {
-		switch {
-		case errors.Is(err, service.ErrVariantNotFound):
+		if errors.Is(err, service.ErrVariantNotFound) {
 			return VariantSnapshot{}, ErrVariantNotFound
-
-		case errors.Is(err, service.ErrProductNotFound):
-			return VariantSnapshot{}, ErrProductNotFound
-
-		case errors.Is(err, service.ErrCategoryNotFound):
-			return VariantSnapshot{}, ErrCategoryNotFound
-
-		default:
-			return VariantSnapshot{}, fmt.Errorf("catalog: find variant snapshot: %w", err)
 		}
+		return VariantSnapshot{}, fmt.Errorf("catalog: find variant snapshot: %w", err)
 	}
 
 	return toSnapshot(vd), nil

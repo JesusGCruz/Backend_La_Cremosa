@@ -11,7 +11,7 @@ import (
 )
 
 type posCatalogAdapter struct {
-	catalogAPI *catalog.CatalogAPI
+	catalogAPI catalog.API
 }
 
 var _ posSvc.Catalog = (*posCatalogAdapter)(nil)

@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func withCatalog(logger *slog.Logger, db database.Provider, router *gin.RouterGroup) *catalog.CatalogAPI {
+func withCatalog(logger *slog.Logger, db database.Provider, router *gin.RouterGroup) catalog.API {
 	categoryRep := repository.NewCategory(logger, db)
 	productRep := repository.NewProduct(logger, db)
 	variantRep := repository.NewVariant(logger, db)
@@ -25,7 +25,7 @@ func withCatalog(logger *slog.Logger, db database.Provider, router *gin.RouterGr
 	router.POST("/categories", createCategoryH.CreateCategory)
 	router.GET("/products/variants/:sku", variantH.FindVariantBySKU)
 
-	return &catalog.CatalogAPI{
+	return catalog.NewAPI(catalog.APIDependencies{
 		FindVariantBySKU: findVariantBySKUUS,
-	}
+	})
 }

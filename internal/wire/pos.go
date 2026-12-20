@@ -20,7 +20,7 @@ var (
 
 // Wire construye la cadena repository → service → handler y registra las rutas.
 // La inyección va de abajo hacia arriba y cada constructor recibe interfaces.
-func withPOS(router *gin.RouterGroup, catalogAPI *catalog.CatalogAPI) {
+func withPOS(router *gin.RouterGroup, catalogAPI catalog.API) {
 	repo := repository.NewSaleMemory()
 	catAdapter := &posCatalogAdapter{catalogAPI: catalogAPI}
 	svc := service.NewSale(repo, catAdapter, &fakeInventory{})
