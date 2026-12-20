@@ -6,12 +6,13 @@ import (
 	"fmt"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
+	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/catalog/service"
 )
 
 // Exponer errores para su conversión
 var (
-	ErrVariantNotFound = service.ErrVariantNotFound
+	ErrVariantNotFound = model.ErrVariantNotFound
 )
 
 // Exponer solo lo que otros módulos pueden usar del Catálogo.
@@ -39,7 +40,7 @@ func NewAPI(deps APIDependencies) API {
 func (api *catalogAPI) FindVariantSnapshot(ctx context.Context, sku string) (VariantSnapshot, error) {
 	result, err := api.findVariantBySKU.Execute(ctx, sku)
 	if err != nil {
-		if errors.Is(err, service.ErrVariantNotFound) {
+		if errors.Is(err, model.ErrVariantNotFound) {
 			return VariantSnapshot{}, ErrVariantNotFound
 		}
 		return VariantSnapshot{}, fmt.Errorf("catalog: find variant snapshot: %w", err)

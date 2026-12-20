@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -50,31 +49,30 @@ func (s *findVariantBySKUUseCase) Execute(ctx context.Context, sku string) (Find
 	// validar el sku
 
 	// Validar la existencia
-	// truena si no encuentra nada
 	variant, err := s.repoV.FindBySKU(ctx, sku)
-	if errors.Is(err, sql.ErrNoRows) {
-		return FindVariantBySKUResult{}, ErrVariantNotFound
-	}
 	if err != nil {
-		return FindVariantBySKUResult{}, err
+		if errors.Is(err, model.ErrVariantNotFound) {
+			return FindVariantBySKUResult{}, fmt.Errorf("with sku %s: %w", sku, err)
+		}
+		return FindVariantBySKUResult{}, fmt.Errorf("execute: %w", err)
 	}
 
 	// Recuperar información del producto asociado
 	product, err := s.repoP.FindByID(ctx, variant.ProductID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return FindVariantBySKUResult{}, ErrProductNotFound
-	}
 	if err != nil {
-		return FindVariantBySKUResult{}, err
+		if errors.Is(err, model.ErrProductNotFound) {
+			return FindVariantBySKUResult{}, fmt.Errorf("with id %s: %w", variant.ProductID, err)
+		}
+		return FindVariantBySKUResult{}, fmt.Errorf("execute: %w", err)
 	}
 
 	// Recuperar información de la categoria asociada
 	category, err := s.repoC.FindByID(ctx, product.CategoryID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return FindVariantBySKUResult{}, ErrCategoryNotFound
-	}
 	if err != nil {
-		return FindVariantBySKUResult{}, err
+		if errors.Is(err, model.ErrCategoryNotFound) {
+			return FindVariantBySKUResult{}, fmt.Errorf("with id %s: %w", product.CategoryID, err)
+		}
+		return FindVariantBySKUResult{}, fmt.Errorf("execute: %w", err)
 	}
 
 	return FindVariantBySKUResult{

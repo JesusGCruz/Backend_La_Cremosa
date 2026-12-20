@@ -2,11 +2,13 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/platform/database"
+	"github.com/jackc/pgx/v5"
 )
 
 type Variant interface {
@@ -32,7 +34,10 @@ func (r *variant) FindBySKU(ctx context.Context, sku string) (model.Variant, err
 
 	v, err := scanVariant(row)
 	if err != nil {
-		return model.Variant{}, fmt.Errorf("find variant by %s: %w", sku, err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Variant{}, model.ErrVariantNotFound
+		}
+		return model.Variant{}, fmt.Errorf("find variant with sku %s: %w", sku, err)
 	}
 
 	return v, nil
