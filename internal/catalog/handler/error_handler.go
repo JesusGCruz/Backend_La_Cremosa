@@ -6,8 +6,14 @@ import (
 	"net/http"
 
 	"github.com/JesusGCruz/internal/catalog/dto"
+	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/catalog/service"
 	"github.com/gin-gonic/gin"
+)
+
+var (
+	// Request exceptions
+	ErrInvalidBody = errors.New("category body is invalid")
 )
 
 func handleError(c *gin.Context, log *slog.Logger, err error) {
@@ -25,22 +31,25 @@ func handleError(c *gin.Context, log *slog.Logger, err error) {
 		res.Code = "ErrContainsSpecialCharacters"
 	case errors.Is(err, service.ErrMissingLetters):
 		res.Code = "ErrMissingLetters"
-	case errors.Is(err, service.ErrDuplicateCategory):
+	case errors.Is(err, model.ErrDuplicateCategory):
+		status = http.StatusConflict
 		res.Code = "ErrDuplicateCategory"
-	case errors.Is(err, service.ErrInvalidBody):
+	case errors.Is(err, ErrInvalidBody):
 		res.Code = "ErrInvalidBody"
-	case errors.Is(err, service.ErrVariantNotFound):
+	case errors.Is(err, model.ErrVariantNotFound):
+		status = http.StatusNotFound
 		res.Code = "VariantNotFound"
 
 	default:
 		status = http.StatusInternalServerError
 		res.Code = "UnexpectedError"
 		res.Message = "Unexpected error in the central service"
-		log.Error("Server Error",
-			slog.String("error", err.Error()),
-			slog.String("path", c.FullPath()),
-		)
 	}
+
+	log.ErrorContext(c, "In Catalog",
+		slog.String("error", err.Error()),
+		slog.String("path", c.FullPath()),
+	)
 
 	c.JSON(status, res)
 }

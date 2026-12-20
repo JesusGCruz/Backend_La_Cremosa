@@ -2,11 +2,14 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
 	"github.com/JesusGCruz/internal/catalog/model"
 	"github.com/JesusGCruz/internal/platform/database"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Category interface {
@@ -34,6 +37,10 @@ func (r *category) Create(ctx context.Context, cat model.Category) error {
 
 	_, err := r.db.GetExecutor(ctx).Exec(ctx, q, cat.ID, cat.Name, cat.IsActive, cat.CreatedAt, cat.UpdatedAt)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return model.ErrDuplicateCategory
+		}
 		return fmt.Errorf("create category: %w", err)
 	}
 
@@ -73,7 +80,10 @@ func (r *category) FindByID(ctx context.Context, id string) (model.Category, err
 	row := r.db.GetExecutor(ctx).QueryRow(ctx, q, id)
 	out, err := scanCategory(row)
 	if err != nil {
-		return model.Category{}, fmt.Errorf("category not found: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Category{}, model.ErrCategoryNotFound
+		}
+		return model.Category{}, fmt.Errorf("find category by ID: %w", err)
 	}
 
 	return out, nil
@@ -86,7 +96,10 @@ func (r *category) FindByName(ctx context.Context, name string) (model.Category,
 	row := r.db.GetExecutor(ctx).QueryRow(ctx, q, name)
 	out, err := scanCategory(row)
 	if err != nil {
-		return model.Category{}, fmt.Errorf("category not found: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Category{}, model.ErrCategoryNotFound
+		}
+		return model.Category{}, fmt.Errorf("find category by name: %w", err)
 	}
 
 	return out, nil

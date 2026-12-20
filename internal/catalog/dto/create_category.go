@@ -10,6 +10,10 @@ type CreateCategoryInput struct {
 	Name string `json:"name" binding:"required"`
 }
 
+func (r CreateCategoryInput) ToModel() model.Category {
+	return model.Category{Name: r.Name}
+}
+
 type Category struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
@@ -18,7 +22,7 @@ type Category struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func FromModel(c model.Category) Category {
+func FromCategory(c model.Category) Category {
 	return Category{
 		ID:        c.ID,
 		Name:      c.Name,
