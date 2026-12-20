@@ -63,7 +63,7 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Cate
 		return model.Category{}, err
 	}
 	if exists {
-		return model.Category{}, ErrDuplicateCategory
+		return model.Category{}, model.ErrDuplicateCategory
 	}
 
 	// #20: asignar al registo el estado activo,

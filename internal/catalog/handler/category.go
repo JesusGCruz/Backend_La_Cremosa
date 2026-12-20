@@ -29,7 +29,7 @@ func NewCategory(log *slog.Logger, serv service.CreateCategoryUseCase) Category 
 func (h *category) CreateCategory(c *gin.Context) {
 	var createCategory dto.CreateCategoryInput
 	if err := c.ShouldBindBodyWithJSON(&createCategory); err != nil {
-		handleError(c, h.log, fmt.Errorf("%w: %w", service.ErrInvalidBody, err))
+		handleError(c, h.log, fmt.Errorf("%w: %w", ErrInvalidBody, err))
 		return
 	}
 
