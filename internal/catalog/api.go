@@ -37,7 +37,7 @@ func NewAPI(deps APIDependencies) API {
 }
 
 func (api *catalogAPI) FindVariantSnapshot(ctx context.Context, sku string) (VariantSnapshot, error) {
-	vd, err := api.findVariantBySKU.Execute(ctx, sku)
+	result, err := api.findVariantBySKU.Execute(ctx, sku)
 	if err != nil {
 		if errors.Is(err, service.ErrVariantNotFound) {
 			return VariantSnapshot{}, ErrVariantNotFound
@@ -45,7 +45,13 @@ func (api *catalogAPI) FindVariantSnapshot(ctx context.Context, sku string) (Var
 		return VariantSnapshot{}, fmt.Errorf("catalog: find variant snapshot: %w", err)
 	}
 
-	return toSnapshot(vd), nil
+	details := dto.VariantDetailsFromModels(
+		result.Variant,
+		result.Product,
+		result.Category,
+		result.DisplayName,
+	)
+	return toSnapshot(details), nil
 }
 
 type VariantSnapshot struct {

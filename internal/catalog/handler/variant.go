@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/JesusGCruz/internal/catalog/dto"
 	"github.com/JesusGCruz/internal/catalog/service"
 	"github.com/gin-gonic/gin"
 )
@@ -22,11 +23,17 @@ func NewVariant(log *slog.Logger, serv service.FindVariantBySKUUseCase) Variant 
 }
 
 func (h *variant) FindVariantBySKU(c *gin.Context) {
-	variant, err := h.findVariantBySKUUC.Execute(c, c.Param("sku"))
+	result, err := h.findVariantBySKUUC.Execute(c, c.Param("sku"))
 	if err != nil {
 		handleError(c, h.log, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, variant)
+	response := dto.VariantDetailsFromModels(
+		result.Variant,
+		result.Product,
+		result.Category,
+		result.DisplayName,
+	)
+	c.JSON(http.StatusOK, response)
 }

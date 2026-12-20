@@ -36,7 +36,7 @@ type CategoryForVariant struct {
 	IsActive bool   `json:"is_active"`
 }
 
-func VariantDetailsFromModels(v model.Variant, p model.Product, c model.Category) VariantDetails {
+func VariantDetailsFromModels(v model.Variant, p model.Product, c model.Category, displayName string) VariantDetails {
 	return VariantDetails{
 		Variant: Variant{
 			ID:         v.ID,
@@ -57,5 +57,6 @@ func VariantDetailsFromModels(v model.Variant, p model.Product, c model.Category
 			Name:     c.Name,
 			IsActive: c.IsActive,
 		},
+		DisplayName: displayName,
 	}
 }
