@@ -13,5 +13,6 @@ var (
 	ErrProductNotFound = errors.New("product not found")
 	
 	// Variant exceptions
+	ErrDuplicateVariant = errors.New("variant already exists")
 	ErrVariantNotFound = errors.New("variant not found")
 )
