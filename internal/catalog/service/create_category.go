@@ -33,13 +33,13 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Cate
 	// #15: validar que no sean solo espacios
 	category.Name = strings.TrimSpace(category.Name)
 	if category.Name == "" {
-		return model.Category{}, ErrEmptyName
+		return model.Category{}, fmt.Errorf("category: %w", ErrEmptyName)
 	}
 
 	// #14: validar longitud minima de 2 y maxima de 35
 	lenght := utf8.RuneCountInString(category.Name)
 	if lenght < 2 || lenght > 35 {
-		return model.Category{}, ErrInvalidNameLength
+		return model.Category{}, fmt.Errorf("category: %w", ErrInvalidNameLength)
 	}
 
 	// #16 y #18: validar que no contenga caracteres especiales
@@ -48,12 +48,12 @@ func (s *createCategoryUseCase) Execute(ctx context.Context, category model.Cate
 		return model.Category{}, fmt.Errorf("compile regular expression: %w", err)
 	}
 	if !re.Match([]byte(category.Name)) {
-		return model.Category{}, ErrContainsSpecialCharacters
+		return model.Category{}, fmt.Errorf("category: %w", ErrContainsSpecialCharacters)
 	}
 
 	// #17: validar que contenga al menos dos letras
 	if !isTwoLetters(category.Name) {
-		return model.Category{}, ErrMissingLetters
+		return model.Category{}, fmt.Errorf("category: %w", ErrMissingLetters)
 	}
 
 	// #19: validar que no exista otra categoria
